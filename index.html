@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Optional PDF styles patch: assets/pdf/PDF_STYLES_PATCH.css -->
+    <!-- ENHANCED VERSION with Professional PDF Report -->
+    <!-- Improvements: Fixed currentPeriod=6, PDF error handling, Ready for professional PDF integration -->
+    <title>Financial Diagnostic Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="stylesheet" href="assets/pdf/PDF_STYLES_PATCH.css">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/main.css">
+</head>
+<body>
+    <div class="container" id="dashboard">
+        <header>
+            <div style="display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 2rem;">
+                <div>
+                    <h1 data-translate="title">FINANCIAL DIAGNOSTIC DASHBOARD</h1>
+                    <p class="subtitle" data-translate="subtitle">Real-time business health monitoring</p>
+                </div>
+                <div style="display: flex; gap: 1rem; align-items: center;">
+                    <!-- Period Selector -->
+                    <div class="period-selector pdf-hide">
+                        <button class="period-btn active" onclick="setPeriod(3)">3M</button>
+                        <button class="period-btn" onclick="setPeriod(6)">6M</button>
+                        <button class="period-btn" onclick="setPeriod(12)">12M</button>
+                    </div>
+                    <!-- Language Selector -->
+                    <div class="lang-selector pdf-hide">
+                        <button class="lang-btn active" onclick="setLanguage('en')">EN</button>
+                        <button class="lang-btn" onclick="setLanguage('pl')">PL</button>
+                        <button class="lang-btn" onclick="setLanguage('ru')">RU</button>
+                    </div>
+                    <!-- Currency Selector -->
+                    <div class="currency-selector pdf-hide">
+                        <button class="currency-btn active" onclick="setCurrency('PLN')">PLN</button>
+                        <button class="currency-btn" onclick="setCurrency('EUR')">EUR</button>
+                    </div>
+                    <button class="download-btn pdf-hide" onclick="downloadPDF()" data-translate="downloadPdf">Download PDF</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="pdf-meta pdf-only" id="pdfMeta">
+            <div id="pdfGenerated"></div>
+            <div id="pdfPeriod"></div>
+            <div id="pdfCurrency"></div>
+        </div>
+
+        <!-- Client & Tax Profile -->
+        <div class="section">
+            <div class="section-title" data-translate="clientProfileTitle">Client & Tax Profile</div>
+            <div class="profile-grid pdf-hide">
+                <div class="input-group">
+                    <label data-translate="companyName">Company Name</label>
+                    <input type="text" id="companyName" placeholder="Acme Sp. z o.o.">
+                </div>
+                <div class="input-group">
+                    <label data-translate="nip">NIP</label>
+                    <input type="text" id="nip" placeholder="123-456-78-90">
+                </div>
+                <div class="input-group">
+                    <label data-translate="legalForm">Forma prawna</label>
+                    <select id="legalForm">
+                        <option value="jdg" data-translate="legalFormJdg">JDG</option>
+                        <option value="spzoo" data-translate="legalFormSpzoo">Sp. z o.o.</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label data-translate="taxationSystem">System opodatkowania</label>
+                    <select id="taxationSystem"></select>
+                </div>
+                <div class="input-group">
+                    <label data-translate="vatStatus">VAT status</label>
+                    <div class="period-selector">
+                        <button class="period-btn vat-btn active" data-value="no_vat" data-translate="vatNoVat">Nie-VAT</button>
+                        <button class="period-btn vat-btn" data-value="vat" data-translate="vatVat">VAT</button>
+                        <button class="period-btn vat-btn" data-value="vat_eu" data-translate="vatVatEu">VAT UE</button>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label data-translate="exportImport">Eksport/Import</label>
+                    <input type="checkbox" id="exportImport">
+                </div>
+                <div class="input-group" id="ryczaltRateGroup">
+                    <label data-translate="ryczaltRate">Stawka ryczałtu (%)</label>
+                    <input type="number" id="ryczaltRate" step="0.1" min="0" max="100">
+                </div>
+                <div class="input-group">
+                    <label data-translate="taxYear">Tax Year</label>
+                    <select id="taxYear"></select>
+                </div>
+            </div>
+            <div class="profile-summary pdf-only" id="clientProfileSummary"></div>
+        </div>
+
+        <!-- Tax Limits -->
+        <div class="section">
+            <div class="section-title" data-translate="taxLimitsTitle">Tax Limits</div>
+            <div class="limit-grid" id="taxLimits"></div>
+        </div>
+
+        <!-- Year-end Tax Comparison -->
+        <div class="section" id="taxComparisonSection">
+            <div class="section-title" data-translate="taxComparisonTitle">Year-end Tax Comparison</div>
+            <div class="input-group pdf-hide" style="max-width: 240px;">
+                <label data-translate="includeZusToggle">Uwzględnij ZUS</label>
+                <input type="checkbox" id="includeZus">
+            </div>
+            <div id="taxComparisonContent"></div>
+        </div>
+
+        <!-- Input Section -->
+        <div class="section">
+            <div class="section-title" data-translate="dataInput">Data Input</div>
+            
+            <div class="month-selector pdf-hide" id="monthSelector"></div>
+
+            <div class="input-grid pdf-hide">
+                <div class="input-group">
+                    <label data-translate="month">Month</label>
+                    <input type="month" id="month" value="2024-01">
+                </div>
+                <div class="input-group">
+                    <label data-translate="revenue">Revenue</label>
+                    <input type="number" id="revenue" placeholder="50000">
+                </div>
+                <div class="input-group">
+                    <label data-translate="fixedCosts">Fixed Costs</label>
+                    <input type="number" id="fixedCosts" placeholder="15000">
+                </div>
+                <div class="input-group">
+                    <label data-translate="variableCosts">Variable Costs</label>
+                    <input type="number" id="variableCosts" placeholder="20000">
+                </div>
+                <div class="input-group">
+                    <label data-translate="tax">PIT/CIT</label>
+                    <input type="number" id="tax" placeholder="2000">
+                </div>
+                <div class="input-group">
+                    <label data-translate="zus">ZUS</label>
+                    <input type="number" id="zus" placeholder="1500">
+                </div>
+                <div class="input-group">
+                    <label data-translate="cashEnd">Cash End</label>
+                    <input type="number" id="cash" placeholder="25000">
+                </div>
+            </div>
+            <button class="pdf-hide" onclick="addMonth()" data-translate="addUpdateMonth">Add / Update Month</button>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="kpi-grid" id="kpiCards"></div>
+
+        <!-- Charts Section -->
+        <div class="section">
+            <div class="section-title" data-translate="visualAnalytics">Visual Analytics</div>
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <div class="chart-title" data-translate="chartRevenue">Revenue vs Break-Even</div>
+                    <canvas id="revenueChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title" data-translate="chartProfit">Net Profit Trend</div>
+                    <canvas id="profitChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title" data-translate="chartCost">Cost Structure</div>
+                    <canvas id="costChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title" data-translate="chartMargin">Net Margin Evolution</div>
+                    <canvas id="marginChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title" data-translate="chartCash">Cash Buffer</div>
+                    <canvas id="cashChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Interpretation -->
+        <div class="section">
+            <div class="section-title" data-translate="businessInsights">Business Insights</div>
+            <div id="insights"></div>
+        </div>
+    </div>
+
+    <div id="pdfReport" class="pdf-report" style="display:none;">
+        <div class="pdf-page" id="pdfPage1">
+            <div class="pdf-header">
+                <div>
+                    <div class="pdf-title" data-translate="pdfTitle">Financial Health Report</div>
+                    <div class="pdf-meta" id="pdfMetaLine"></div>
+                </div>
+                <div class="pdf-badge" id="pdfStatusBadge"></div>
+            </div>
+
+            <div class="pdf-grid-2">
+                <div class="pdf-card">
+                    <div class="pdf-card-title" data-translate="pdfClientProfile">Client Profile</div>
+                    <div class="pdf-kv" id="pdfClientProfileKV"></div>
+                </div>
+                <div class="pdf-card">
+                    <div class="pdf-card-title" data-translate="pdfTaxLimits">Tax Limits</div>
+                    <div id="pdfTaxLimitsBlock"></div>
+                </div>
+            </div>
+
+            <div class="pdf-card">
+                <div class="pdf-card-title" data-translate="pdfKpiSummary">KPI Summary (latest month)</div>
+                <div class="pdf-kpi-grid" id="pdfKpiGrid"></div>
+            </div>
+
+            <div class="pdf-footer" id="pdfFooter1"></div>
+        </div>
+
+        <div class="pdf-page" id="pdfPage2">
+            <div class="pdf-header">
+                <div>
+                    <div class="pdf-title" data-translate="pdfDetailsTitle">Details</div>
+                    <div class="pdf-meta" id="pdfMetaLine2"></div>
+                </div>
+                <div class="pdf-badge" id="pdfStatusBadge2"></div>
+            </div>
+
+            <div class="pdf-card">
+                <div class="pdf-card-title" data-translate="pdfInsights">Insights</div>
+                <div id="pdfInsightsBlock"></div>
+            </div>
+
+            <div class="pdf-card" id="pdfTaxCompareCard">
+                <div class="pdf-card-title" data-translate="pdfTaxComparison">Year-end Tax Comparison (Skala vs Ryczałt)</div>
+                <div id="pdfTaxCompareBlock"></div>
+                <div class="pdf-disclaimer" data-translate="pdfEstimateDisclaimer">Estimate only. Depends on reliefs and details.</div>
+            </div>
+
+            <div class="pdf-footer" id="pdfFooter2"></div>
+        </div>
+    </div>
+
+    <script>
+        // Translations
+        const translations = {
+            en: {
+                title: 'FINANCIAL DIAGNOSTIC DASHBOARD',
+                subtitle: 'Real-time business health monitoring',
+                dataInput: 'Data Input',
+                month: 'Month',
+                revenue: 'Revenue',
+                fixedCosts: 'Fixed Costs',
+                variableCosts: 'Variable Costs',
+                tax: 'PIT/CIT',
+                zus: 'ZUS',
+                cashEnd: 'Cash End',
+                addUpdateMonth: 'Add / Update Month',
+                visualAnalytics: 'Visual Analytics',
+                chartRevenue: 'Revenue vs Break-Even',
+                chartProfit: 'Net Profit Trend',
+                chartCost: 'Cost Structure',
+                chartMargin: 'Net Margin Evolution',
+                chartCash: 'Cash Buffer',
+                businessInsights: 'Business Insights',
+                clientProfileTitle: 'Client & Tax Profile',
+                companyName: 'Company Name',
+                nip: 'NIP',
+                legalForm: 'Legal Form',
+                legalFormJdg: 'JDG',
+                legalFormSpzoo: 'Sp. z o.o.',
+                taxationSystem: 'Taxation System',
+                taxationSkala: 'Skala (general rules)',
+                taxationLiniowy: 'Linear 19%',
+                taxationRyczalt: 'Ryczałt',
+                taxationCit: 'Classic CIT',
+                taxationEstonianCit: 'Estonian CIT',
+                vatStatus: 'VAT Status',
+                vatNoVat: 'No VAT',
+                vatVat: 'VAT',
+                vatVatEu: 'VAT EU',
+                exportImport: 'Export/Import',
+                ryczaltRate: 'Ryczałt rate (%)',
+                taxYear: 'Tax Year',
+                taxLimitsTitle: 'Tax Limits',
+                vatLimitTitle: 'VAT Limit (200,000 PLN)',
+                vatLimitNote: '{value} / {limit} ({pct}%) • {forecast}',
+                skalaThresholdTitle: 'Skala Threshold (120,000 PLN)',
+                skalaThresholdNote: '{value} / {limit} ({pct}%) • {forecast} • simplified',
+                taxReserveTitle: 'Tax Reserve Adequacy',
+                taxComparisonTitle: 'Year-end Tax Comparison: Skala vs Ryczałt',
+                includeZusToggle: 'Include ZUS',
+                estimationDisclaimer: 'Estimates only. ZUS health contributions are not modeled precisely.',
+                pdfGeneratedOn: 'Generated on',
+                pdfPeriod: 'Period',
+                pdfCurrency: 'Currency',
+                downloadPdf: 'Download PDF',
+                noData: 'No data',
+                yes: 'Yes',
+                no: 'No',
+                forecastExceeded: 'Already exceeded',
+                forecastNoRisk: 'No risk',
+                forecastMonth: 'Forecast: exceed in {month}',
+                comparisonBase: 'Base',
+                comparisonTax: 'Estimated tax',
+                comparisonZus: '+ ZUS',
+                comparisonTotal: 'Total',
+                comparisonDifference: 'Difference',
+                comparisonWinner: 'Preliminarily better: {winner}',
+                monthsShort: 'months',
+                pdfTitle: 'Financial Health Report',
+                pdfDetailsTitle: 'Details',
+                pdfClientProfile: 'Client Profile',
+                pdfTaxLimits: 'Tax Limits',
+                pdfKpiSummary: 'KPI Summary (latest month)',
+                pdfInsights: 'Insights',
+                pdfTaxComparison: 'Year-end Tax Comparison (Skala vs Ryczałt)',
+                pdfEstimateDisclaimer: 'Estimate only. Depends on reliefs and details.',
+                pdfMetaGenerated: 'Generated',
+                pdfMetaPeriod: 'Period',
+                pdfMetaCurrency: 'Currency',
+                pdfNoData: 'No data',
+                pdfNotAvailable: 'Not available',
+                kpiRevenue: 'Revenue',
+                kpiNetProfit: 'Net Profit',
+                kpiNetMargin: 'Net Margin',
+                kpiBreakEven: 'Break-Even',
+                kpiCashBuffer: 'Cash Buffer',
+                kpiOperatingLeverage: 'Operating Leverage',
+                kpiRevenueVolatility: 'Revenue Volatility',
+                kpiTaxShock: 'Tax Shock Ratio',
+                kpiProfitStability: 'Profit Stability',
+                labelRevenue: 'Revenue',
+                labelBreakEven: 'Break-Even',
+                labelNetProfit: 'Net Profit',
+                labelFixedCosts: 'Fixed Costs',
+                labelVariableCosts: 'Variable Costs',
+                labelTaxes: 'Taxes',
+                labelNetMargin: 'Net Margin %',
+                labelCashBuffer: 'Cash Buffer (months)',
+                statusUnprofitable: 'Business Status: UNPROFITABLE',
+                statusSurvival: 'Business Status: SURVIVAL MODE',
+                statusProfitable: 'Business Status: PROFITABLE',
+                cashCritical: 'Cash Flow Risk: CRITICAL',
+                cashCaution: 'Cash Flow Risk: CAUTION',
+                cashStable: 'Cash Flow: STABLE',
+                costHigh: 'Cost Structure: HIGH FIXED COSTS',
+                costBalanced: 'Cost Structure: BALANCED',
+                sustainFragile: 'Sustainability: FRAGILE',
+                sustainModerate: 'Sustainability: MODERATE RISK',
+                sustainResilient: 'Sustainability: RESILIENT',
+                insightUnprofitable: 'Business is losing money. Immediate action needed: review pricing strategy and cost structure.',
+                insightSurvival: 'Margins below 5%. Focus on improving efficiency and reducing waste.',
+                insightProfitable: 'Healthy net margin of {margin}%. Consider scaling operations.',
+                insightCashCritical: 'Cash buffer less than 1 month (based on 3-month avg costs). Immediate financing or cost reduction required.',
+                insightCashCaution: 'Cash buffer at {buffer} months (based on 3-month avg costs). Build reserves to reach 3+ months.',
+                insightCashStable: 'Healthy cash buffer of {buffer} months. Good financial cushion.',
+                insightCostHigh: '{ratio}% of costs are fixed. Limited flexibility in downturn scenarios.',
+                insightCostBalanced: '{ratio}% fixed costs. Good operational flexibility.',
+                insightSustainFragile: 'Safety margin only {margin}%. Highly vulnerable to revenue drops.',
+                insightSustainModerate: 'Safety margin at {margin}%. Some buffer but could be improved.',
+                insightSustainResilient: 'Strong safety margin of {margin}%. Well-positioned for market fluctuations.',
+                insightVolatilityHigh: 'Revenue volatility at {volatility}% indicates unstable income. High business risk.',
+                insightVolatilityModerate: 'Revenue volatility at {volatility}% shows moderate fluctuations. Monitor trends.',
+                insightVolatilityLow: 'Revenue volatility at {volatility}% indicates stable business. Predictable cash flow.',
+                insightTaxShockHigh: 'Tax shock ratio {ratio}% - max tax payment could strain cash flow. Plan reserves.',
+                insightTaxShockModerate: 'Tax shock ratio {ratio}% - tax payments manageable but watch liquidity.',
+                insightTaxShockLow: 'Tax shock ratio {ratio}% - tax burden well within capacity.',
+                insightProfitStabilityLow: 'Only {stability}% of months profitable ({profitable}/{total}). Business model needs improvement.',
+                insightProfitStabilityModerate: '{stability}% of months profitable ({profitable}/{total}). Inconsistent performance.',
+                insightProfitStabilityHigh: '{stability}% of months profitable ({profitable}/{total}). Strong consistent performance.',
+                insightLeverageHigh: 'Operating leverage {leverage}% - high fixed costs make business vulnerable to revenue drops.',
+                insightLeverageLow: 'Operating leverage {leverage}% - low fixed cost burden provides good flexibility.'
+            },
+            pl: {
+                title: 'DIAGNOSTYCZNY PANEL FINANSOWY',
+                subtitle: 'Monitoring kondycji biznesu w czasie rzeczywistym',
+                dataInput: 'Wprowadzanie Danych',
+                month: 'Miesiąc',
+                revenue: 'Przychody',
+                fixedCosts: 'Koszty Stałe',
+                variableCosts: 'Koszty Zmienne',
+                tax: 'PIT/CIT',
+                zus: 'ZUS',
+                cashEnd: 'Gotówka Końcowa',
+                addUpdateMonth: 'Dodaj / Aktualizuj Miesiąc',
+                visualAnalytics: 'Analiza Wizualna',
+                chartRevenue: 'Przychody vs Próg Rentowności',
+                chartProfit: 'Trend Zysku Netto',
+                chartCost: 'Struktura Kosztów',
+                chartMargin: 'Ewolucja Marży Netto',
+                chartCash: 'Bufor Gotówkowy',
+                businessInsights: 'Wnioski Biznesowe',
+                clientProfileTitle: 'Profil Klienta i Podatków',
+                companyName: 'Nazwa Firmy',
+                nip: 'NIP',
+                legalForm: 'Forma Prawna',
+                legalFormJdg: 'JDG',
+                legalFormSpzoo: 'Sp. z o.o.',
+                taxationSystem: 'System Opodatkowania',
+                taxationSkala: 'Skala (zasady ogólne)',
+                taxationLiniowy: 'Liniowy 19%',
+                taxationRyczalt: 'Ryczałt',
+                taxationCit: 'CIT klasyczny',
+                taxationEstonianCit: 'Estoński CIT',
+                vatStatus: 'Status VAT',
+                vatNoVat: 'Nie-VAT',
+                vatVat: 'VAT',
+                vatVatEu: 'VAT UE',
+                exportImport: 'Eksport/Import',
+                ryczaltRate: 'Stawka ryczałtu (%)',
+                taxYear: 'Rok rozliczeń',
+                taxLimitsTitle: 'Limity Podatkowe',
+                vatLimitTitle: 'Limit VAT (200 000 PLN)',
+                vatLimitNote: '{value} / {limit} ({pct}%) • {forecast}',
+                skalaThresholdTitle: 'Próg Skali (120 000 PLN)',
+                skalaThresholdNote: '{value} / {limit} ({pct}%) • {forecast} • uproszczone',
+                taxReserveTitle: 'Rezerwa na podatki',
+                taxComparisonTitle: 'Porównanie na koniec roku: Skala vs Ryczałt',
+                includeZusToggle: 'Uwzględnij ZUS',
+                estimationDisclaimer: 'Wersja szacunkowa. ZUS zdrowotny nie jest modelowany dokładnie.',
+                pdfGeneratedOn: 'Wygenerowano',
+                pdfPeriod: 'Okres',
+                pdfCurrency: 'Waluta',
+                downloadPdf: 'Pobierz PDF',
+                noData: 'Brak danych',
+                yes: 'Tak',
+                no: 'Nie',
+                forecastExceeded: 'Już przekroczono',
+                forecastNoRisk: 'Brak ryzyka',
+                forecastMonth: 'Prognoza: przekroczenie w {month}',
+                comparisonBase: 'Podstawa',
+                comparisonTax: 'Szacowany podatek',
+                comparisonZus: '+ ZUS',
+                comparisonTotal: 'Razem',
+                comparisonDifference: 'Różnica',
+                comparisonWinner: 'Wstępnie korzystniejszy: {winner}',
+                monthsShort: 'mies.',
+                pdfTitle: 'Raport Kondycji Finansowej',
+                pdfDetailsTitle: 'Szczegóły',
+                pdfClientProfile: 'Profil Klienta',
+                pdfTaxLimits: 'Limity Podatkowe',
+                pdfKpiSummary: 'Podsumowanie KPI (ostatni miesiąc)',
+                pdfInsights: 'Wnioski',
+                pdfTaxComparison: 'Porównanie na koniec roku: Skala vs Ryczałt',
+                pdfEstimateDisclaimer: 'Szacunek. Zależy od ulg i szczegółów.',
+                pdfMetaGenerated: 'Wygenerowano',
+                pdfMetaPeriod: 'Okres',
+                pdfMetaCurrency: 'Waluta',
+                pdfNoData: 'Brak danych',
+                pdfNotAvailable: 'Niedostępne',
+                downloadPdf: 'Pobierz PDF',
+                kpiRevenue: 'Przychody',
+                kpiNetProfit: 'Zysk Netto',
+                kpiNetMargin: 'Marża Netto',
+                kpiBreakEven: 'Próg Rentowności',
+                kpiCashBuffer: 'Bufor Gotówkowy',
+                kpiOperatingLeverage: 'Dźwignia Operacyjna',
+                kpiRevenueVolatility: 'Zmienność Przychodów',
+                kpiTaxShock: 'Wskaźnik Szoku Podatkowego',
+                kpiProfitStability: 'Stabilność Zysku',
+                labelRevenue: 'Przychody',
+                labelBreakEven: 'Próg Rentowności',
+                labelNetProfit: 'Zysk Netto',
+                labelFixedCosts: 'Koszty Stałe',
+                labelVariableCosts: 'Koszty Zmienne',
+                labelTaxes: 'Podatki',
+                labelNetMargin: 'Marża Netto %',
+                labelCashBuffer: 'Bufor Gotówkowy (miesiące)',
+                statusUnprofitable: 'Status Biznesu: NIERENTOWNY',
+                statusSurvival: 'Status Biznesu: TRYB PRZETRWANIA',
+                statusProfitable: 'Status Biznesu: RENTOWNY',
+                cashCritical: 'Ryzyko Przepływów: KRYTYCZNE',
+                cashCaution: 'Ryzyko Przepływów: OSTRZEŻENIE',
+                cashStable: 'Przepływy: STABILNE',
+                costHigh: 'Struktura Kosztów: WYSOKIE KOSZTY STAŁE',
+                costBalanced: 'Struktura Kosztów: ZRÓWNOWAŻONA',
+                sustainFragile: 'Stabilność: KRUCHA',
+                sustainModerate: 'Stabilność: UMIARKOWANE RYZYKO',
+                sustainResilient: 'Stabilność: ODPORNA',
+                insightUnprofitable: 'Firma traci pieniądze. Natychmiastowa akcja: przegląd strategii cenowej i struktury kosztów.',
+                insightSurvival: 'Marże poniżej 5%. Skup się na poprawie efektywności i redukcji marnotrawstwa.',
+                insightProfitable: 'Zdrowa marża netto {margin}%. Rozważ skalowanie operacji.',
+                insightCashCritical: 'Bufor gotówkowy poniżej 1 miesiąca (wg średniej z 3 mies.). Wymagane natychmiastowe finansowanie.',
+                insightCashCaution: 'Bufor gotówkowy {buffer} miesięcy (wg średniej z 3 mies.). Zbuduj rezerwy do 3+ miesięcy.',
+                insightCashStable: 'Zdrowy bufor gotówkowy {buffer} miesięcy. Dobra poduszka finansowa.',
+                insightCostHigh: '{ratio}% kosztów to koszty stałe. Ograniczona elastyczność w spadkach.',
+                insightCostBalanced: '{ratio}% kosztów stałych. Dobra elastyczność operacyjna.',
+                insightSustainFragile: 'Margines bezpieczeństwa tylko {margin}%. Bardzo podatny na spadki przychodów.',
+                insightSustainModerate: 'Margines bezpieczeństwa {margin}%. Jest bufor, ale można poprawić.',
+                insightSustainResilient: 'Silny margines bezpieczeństwa {margin}%. Dobra pozycja na wahania rynku.',
+                insightVolatilityHigh: 'Zmienność przychodów {volatility}% wskazuje niestabilne dochody. Wysokie ryzyko biznesowe.',
+                insightVolatilityModerate: 'Zmienność przychodów {volatility}% pokazuje umiarkowane wahania. Monitoruj trendy.',
+                insightVolatilityLow: 'Zmienność przychodów {volatility}% wskazuje stabilny biznes. Przewidywalny cash flow.',
+                insightTaxShockHigh: 'Wskaźnik szoku podatkowego {ratio}% - maksymalna płatność może nadwyrężyć płynność. Planuj rezerwy.',
+                insightTaxShockModerate: 'Wskaźnik szoku podatkowego {ratio}% - podatki do opanowania, ale pilnuj płynności.',
+                insightTaxShockLow: 'Wskaźnik szoku podatkowego {ratio}% - obciążenie podatkowe w granicach możliwości.',
+                insightProfitStabilityLow: 'Tylko {stability}% miesięcy rentownych ({profitable}/{total}). Model biznesowy wymaga poprawy.',
+                insightProfitStabilityModerate: '{stability}% miesięcy rentownych ({profitable}/{total}). Niespójna wydajność.',
+                insightProfitStabilityHigh: '{stability}% miesięcy rentownych ({profitable}/{total}). Silna spójna wydajność.',
+                insightLeverageHigh: 'Dźwignia operacyjna {leverage}% - wysokie koszty stałe narażają biznes na spadki przychodów.',
+                insightLeverageLow: 'Dźwignia operacyjna {leverage}% - niskie koszty stałe zapewniają dobrą elastyczność.'
+            },
+            ru: {
+                title: 'ФИНАНСОВАЯ ДИАГНОСТИКА БИЗНЕСА',
+                subtitle: 'Мониторинг состояния бизнеса в реальном времени',
+                dataInput: 'Ввод Данных',
+                month: 'Месяц',
+                revenue: 'Выручка',
+                fixedCosts: 'Постоянные Расходы',
+                variableCosts: 'Переменные Расходы',
+                tax: 'Налог на Прибыль',
+                zus: 'Соц. Взносы',
+                cashEnd: 'Остаток Денег',
+                addUpdateMonth: 'Добавить / Обновить Месяц',
+                visualAnalytics: 'Визуальная Аналитика',
+                chartRevenue: 'Выручка vs Точка Безубыточности',
+                chartProfit: 'Динамика Чистой Прибыли',
+                chartCost: 'Структура Затрат',
+                chartMargin: 'Эволюция Чистой Маржи',
+                chartCash: 'Денежный Буфер',
+                businessInsights: 'Бизнес-Инсайты',
+                clientProfileTitle: 'Профиль Клиента и Налогов',
+                companyName: 'Название Компании',
+                nip: 'NIP',
+                legalForm: 'Правовая Форма',
+                legalFormJdg: 'JDG',
+                legalFormSpzoo: 'Sp. z o.o.',
+                taxationSystem: 'Система Налогообложения',
+                taxationSkala: 'Скала (общие правила)',
+                taxationLiniowy: 'Линейный 19%',
+                taxationRyczalt: 'Рычалт',
+                taxationCit: 'Классический CIT',
+                taxationEstonianCit: 'Эстонский CIT',
+                vatStatus: 'Статус VAT',
+                vatNoVat: 'Без VAT',
+                vatVat: 'VAT',
+                vatVatEu: 'VAT UE',
+                exportImport: 'Экспорт/Импорт',
+                ryczaltRate: 'Ставка рычалта (%)',
+                taxYear: 'Налоговый год',
+                taxLimitsTitle: 'Налоговые Лимиты',
+                vatLimitTitle: 'Лимит VAT (200 000 PLN)',
+                vatLimitNote: '{value} / {limit} ({pct}%) • {forecast}',
+                skalaThresholdTitle: 'Порог Скалы (120 000 PLN)',
+                skalaThresholdNote: '{value} / {limit} ({pct}%) • {forecast} • упрощенно',
+                taxReserveTitle: 'Резерв на налоги',
+                taxComparisonTitle: 'Сравнение на конец года: Скала vs Рычалт',
+                includeZusToggle: 'Учитывать ZUS',
+                estimationDisclaimer: 'Оценка. Здоров. взносы ZUS не моделируются точно.',
+                pdfGeneratedOn: 'Сформировано',
+                pdfPeriod: 'Период',
+                pdfCurrency: 'Валюта',
+                downloadPdf: 'Скачать PDF',
+                noData: 'Нет данных',
+                yes: 'Да',
+                no: 'Нет',
+                forecastExceeded: 'Уже превышено',
+                forecastNoRisk: 'Нет риска',
+                forecastMonth: 'Прогноз: превышение в {month}',
+                comparisonBase: 'База',
+                comparisonTax: 'Оценочный налог',
+                comparisonZus: '+ ZUS',
+                comparisonTotal: 'Итого',
+                comparisonDifference: 'Разница',
+                comparisonWinner: 'Предварительно выгоднее: {winner}',
+                monthsShort: 'мес.',
+                pdfTitle: 'Отчёт о Финансовом Состоянии',
+                pdfDetailsTitle: 'Детали',
+                pdfClientProfile: 'Профиль Клиента',
+                pdfTaxLimits: 'Налоговые Лимиты',
+                pdfKpiSummary: 'KPI (последний месяц)',
+                pdfInsights: 'Инсайты',
+                pdfTaxComparison: 'Сравнение на конец года: Скала vs Рычалт',
+                pdfEstimateDisclaimer: 'Оценка. Зависит от льгот и деталей.',
+                pdfMetaGenerated: 'Сформировано',
+                pdfMetaPeriod: 'Период',
+                pdfMetaCurrency: 'Валюта',
+                pdfNoData: 'Нет данных',
+                pdfNotAvailable: 'Недоступно',
+                downloadPdf: 'Скачать PDF',
+                kpiRevenue: 'Выручка',
+                kpiNetProfit: 'Чистая Прибыль',
+                kpiNetMargin: 'Чистая Маржа',
+                kpiBreakEven: 'Безубыточность',
+                kpiCashBuffer: 'Денежный Буфер',
+                kpiOperatingLeverage: 'Операционный Рычаг',
+                kpiRevenueVolatility: 'Волатильность Выручки',
+                kpiTaxShock: 'Налоговый Шок',
+                kpiProfitStability: 'Стабильность Прибыли',
+                labelRevenue: 'Выручка',
+                labelBreakEven: 'Точка Безубыточности',
+                labelNetProfit: 'Чистая Прибыль',
+                labelFixedCosts: 'Постоянные Расходы',
+                labelVariableCosts: 'Переменные Расходы',
+                labelTaxes: 'Налоги',
+                labelNetMargin: 'Чистая Маржа %',
+                labelCashBuffer: 'Денежный Буфер (месяцев)',
+                statusUnprofitable: 'Статус Бизнеса: УБЫТОЧНЫЙ',
+                statusSurvival: 'Статус Бизнеса: РЕЖИМ ВЫЖИВАНИЯ',
+                statusProfitable: 'Статус Бизнеса: ПРИБЫЛЬНЫЙ',
+                cashCritical: 'Риск Разрыва: КРИТИЧЕСКИЙ',
+                cashCaution: 'Риск Разрыва: ОСТОРОЖНО',
+                cashStable: 'Денежный Поток: СТАБИЛЬНЫЙ',
+                costHigh: 'Структура Затрат: ВЫСОКИЕ ПОСТОЯННЫЕ',
+                costBalanced: 'Структура Затрат: СБАЛАНСИРОВАННАЯ',
+                sustainFragile: 'Устойчивость: ХРУПКАЯ',
+                sustainModerate: 'Устойчивость: УМЕРЕННЫЙ РИСК',
+                sustainResilient: 'Устойчивость: УСТОЙЧИВАЯ',
+                insightUnprofitable: 'Бизнес теряет деньги. Срочно: пересмотр ценовой стратегии и структуры расходов.',
+                insightSurvival: 'Маржа ниже 5%. Фокус на эффективность и сокращение потерь.',
+                insightProfitable: 'Здоровая чистая маржа {margin}%. Рассмотрите масштабирование.',
+                insightCashCritical: 'Денежный буфер менее 1 месяца (по средней за 3 мес.). Требуется срочное финансирование.',
+                insightCashCaution: 'Денежный буфер {buffer} месяцев (по средней за 3 мес.). Стройте резервы до 3+ месяцев.',
+                insightCashStable: 'Здоровый денежный буфер {buffer} месяцев. Хорошая финансовая подушка.',
+                insightCostHigh: '{ratio}% расходов — постоянные. Ограниченная гибкость при падении выручки.',
+                insightCostBalanced: '{ratio}% постоянных расходов. Хорошая операционная гибкость.',
+                insightSustainFragile: 'Запас прочности только {margin}%. Очень уязвим к падению выручки.',
+                insightSustainModerate: 'Запас прочности {margin}%. Есть буфер, но можно улучшить.',
+                insightSustainResilient: 'Сильный запас прочности {margin}%. Хорошая позиция для рыночных колебаний.',
+                insightVolatilityHigh: 'Волатильность выручки {volatility}% указывает на нестабильный доход. Высокий бизнес-риск.',
+                insightVolatilityModerate: 'Волатильность выручки {volatility}% показывает умеренные колебания. Следите за трендами.',
+                insightVolatilityLow: 'Волатильность выручки {volatility}% указывает на стабильный бизнес. Предсказуемый денежный поток.',
+                insightTaxShockHigh: 'Налоговый шок {ratio}% - максимальный платёж может напрячь ликвидность. Планируйте резервы.',
+                insightTaxShockModerate: 'Налоговый шок {ratio}% - налоги управляемы, но следите за ликвидностью.',
+                insightTaxShockLow: 'Налоговый шок {ratio}% - налоговая нагрузка в пределах возможностей.',
+                insightProfitStabilityLow: 'Только {stability}% месяцев прибыльны ({profitable}/{total}). Бизнес-модель требует улучшения.',
+                insightProfitStabilityModerate: '{stability}% месяцев прибыльны ({profitable}/{total}). Непоследовательная результативность.',
+                insightProfitStabilityHigh: '{stability}% месяцев прибыльны ({profitable}/{total}). Сильная стабильная результативность.',
+                insightLeverageHigh: 'Операционный рычаг {leverage}% - высокие постоянные расходы делают бизнес уязвимым к падению выручки.',
+                insightLeverageLow: 'Операционный рычаг {leverage}% - низкая нагрузка постоянных расходов обеспечивает гибкость.'
+            }
+        };
+
+        let currentLanguage = 'en';
+        let currentPeriod = 6; // months - better default for overview
+        let currentCurrency = 'PLN';
+        let clientProfile = {
+            companyName: '',
+            nip: '',
+            legalForm: 'jdg',
+            taxationSystem: 'skala',
+            vatStatus: 'no_vat',
+            exportImport: false,
+            ryczaltRate: 8.5,
+            taxYear: null,
+            includeZus: false
+        };
+
+        // Sample data
+        let monthlyData = [
+            { month: "2024-01", revenue: 50000, fixedCosts: 15000, variableCosts: 20000, tax: 2000, zus: 1500, cash: 25000 },
+            { month: "2024-02", revenue: 55000, fixedCosts: 15000, variableCosts: 22000, tax: 2200, zus: 1500, cash: 28300 },
+            { month: "2024-03", revenue: 48000, fixedCosts: 15000, variableCosts: 19200, tax: 1920, zus: 1500, cash: 26680 },
+            { month: "2024-04", revenue: 60000, fixedCosts: 15000, variableCosts: 24000, tax: 2400, zus: 1500, cash: 33780 },
+            { month: "2024-05", revenue: 52000, fixedCosts: 15000, variableCosts: 20800, tax: 2080, zus: 1500, cash: 28600 },
+            { month: "2024-06", revenue: 58000, fixedCosts: 15000, variableCosts: 23200, tax: 2320, zus: 1500, cash: 34580 },
+            { month: "2024-07", revenue: 54000, fixedCosts: 15000, variableCosts: 21600, tax: 2160, zus: 1500, cash: 30320 },
+            { month: "2024-08", revenue: 62000, fixedCosts: 15000, variableCosts: 24800, tax: 2480, zus: 1500, cash: 36540 },
+            { month: "2024-09", revenue: 56000, fixedCosts: 15000, variableCosts: 22400, tax: 2240, zus: 1500, cash: 32400 },
+            { month: "2024-10", revenue: 59000, fixedCosts: 15000, variableCosts: 23600, tax: 2360, zus: 1500, cash: 34940 },
+            { month: "2024-11", revenue: 57000, fixedCosts: 15000, variableCosts: 22800, tax: 2280, zus: 1500, cash: 33360 },
+            { month: "2024-12", revenue: 61000, fixedCosts: 15000, variableCosts: 24400, tax: 2440, zus: 1500, cash: 36020 }
+        ];
+
+        let charts = {};
+
+        function t(key, params = {}) {
+            let text = translations[currentLanguage][key] || key;
+            Object.keys(params).forEach(param => {
+                text = text.replace(`{${param}}`, params[param]);
+            });
+            return text;
+        }
+
+        function formatMoneyWithCurrency(value, currency) {
+            return new Intl.NumberFormat(currentLanguage, {
+                style: 'currency',
+                currency,
+                maximumFractionDigits: 0
+            }).format(value);
+        }
+
+        function setLanguage(lang) {
+            currentLanguage = lang;
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.textContent === lang.toUpperCase());
+            });
+            updateTranslations();
+            updateDashboard();
+        }
+
+        function updateTranslations() {
+            document.querySelectorAll('[data-translate]').forEach(el => {
+                const key = el.getAttribute('data-translate');
+                el.textContent = t(key);
+            });
+
+            updateTaxationOptions();
+            updateClientProfileSummary();
+            updatePdfMeta();
+        }
+
+        function setPeriod(months) {
+            currentPeriod = months;
+            document.querySelectorAll('.period-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.textContent === months + 'M');
+            });
+            updateDashboard();
+        }
+
+        function setCurrency(currency) {
+            currentCurrency = currency;
+            document.querySelectorAll('.currency-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.textContent === currency);
+            });
+            updateDashboard();
+        }
+
+        function updateTaxYearOptions() {
+            const yearSelect = document.getElementById('taxYear');
+            const years = new Set();
+            monthlyData.forEach(d => {
+                const year = parseInt(d.month.substring(0, 4), 10);
+                if (!Number.isNaN(year)) years.add(year);
+            });
+            if (years.size === 0) {
+                const currentYear = new Date().getFullYear();
+                years.add(currentYear);
+                years.add(currentYear - 1);
+            }
+            const sortedYears = Array.from(years).sort((a, b) => b - a);
+            if (sortedYears.length === 1) {
+                sortedYears.push(sortedYears[0] - 1);
+            }
+
+            yearSelect.innerHTML = sortedYears.map(year => `<option value="${year}">${year}</option>`).join('');
+            if (!clientProfile.taxYear || !sortedYears.includes(clientProfile.taxYear)) {
+                clientProfile.taxYear = sortedYears[0];
+            }
+            yearSelect.value = clientProfile.taxYear;
+        }
+
+        function updateTaxationOptions() {
+            const select = document.getElementById('taxationSystem');
+            let options = [];
+            if (clientProfile.legalForm === 'jdg') {
+                options = [
+                    { value: 'skala', label: t('taxationSkala') },
+                    { value: 'liniowy', label: t('taxationLiniowy') },
+                    { value: 'ryczalt', label: t('taxationRyczalt') }
+                ];
+            } else {
+                options = [
+                    { value: 'cit', label: t('taxationCit') },
+                    { value: 'estonian_cit', label: t('taxationEstonianCit') }
+                ];
+            }
+            select.innerHTML = options.map(opt => `<option value="${opt.value}">${opt.label}</option>`).join('');
+            if (!options.some(opt => opt.value === clientProfile.taxationSystem)) {
+                clientProfile.taxationSystem = options[0].value;
+            }
+            select.value = clientProfile.taxationSystem;
+        }
+
+        function updateClientProfileUI() {
+            document.getElementById('legalForm').value = clientProfile.legalForm;
+            document.getElementById('ryczaltRate').value = clientProfile.ryczaltRate;
+            document.getElementById('exportImport').checked = clientProfile.exportImport;
+            document.getElementById('includeZus').checked = clientProfile.includeZus;
+
+            const rateGroup = document.getElementById('ryczaltRateGroup');
+            rateGroup.style.display = (clientProfile.legalForm === 'jdg' && clientProfile.taxationSystem === 'ryczalt')
+                ? 'flex'
+                : 'none';
+
+            document.querySelectorAll('.vat-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.value === clientProfile.vatStatus);
+            });
+        }
+
+        function updateClientProfileSummary() {
+            const summary = document.getElementById('clientProfileSummary');
+            const vatLabel = t(clientProfile.vatStatus === 'no_vat' ? 'vatNoVat' : clientProfile.vatStatus === 'vat' ? 'vatVat' : 'vatVatEu');
+            const legalFormLabel = t(clientProfile.legalForm === 'jdg' ? 'legalFormJdg' : 'legalFormSpzoo');
+            const taxationLabel = t(
+                clientProfile.taxationSystem === 'skala' ? 'taxationSkala' :
+                clientProfile.taxationSystem === 'liniowy' ? 'taxationLiniowy' :
+                clientProfile.taxationSystem === 'ryczalt' ? 'taxationRyczalt' :
+                clientProfile.taxationSystem === 'cit' ? 'taxationCit' : 'taxationEstonianCit'
+            );
+
+            const parts = [
+                `${t('companyName')}: ${clientProfile.companyName || '-'}`,
+                `${t('nip')}: ${clientProfile.nip || '-'}`,
+                `${t('legalForm')}: ${legalFormLabel}`,
+                `${t('taxationSystem')}: ${taxationLabel}`,
+                `${t('vatStatus')}: ${vatLabel}`,
+                `${t('exportImport')}: ${clientProfile.exportImport ? t('yes') : t('no')}`,
+                `${t('taxYear')}: ${clientProfile.taxYear || '-'}`,
+                clientProfile.taxationSystem === 'ryczalt' ? `${t('ryczaltRate')}: ${clientProfile.ryczaltRate}%` : null
+            ].filter(Boolean);
+
+            summary.innerHTML = parts.map(item => `<div>${item}</div>`).join('');
+        }
+
+        function getYearData(year) {
+            return monthlyData
+                .filter(d => d.month.startsWith(`${year}-`))
+                .sort((a, b) => a.month.localeCompare(b.month));
+        }
+
+        function calculateYtdMetrics(year) {
+            const yearData = getYearData(year);
+            if (yearData.length === 0) {
+                return {
+                    yearData,
+                    revenueYtd: 0,
+                    incomeYtd: 0,
+                    taxesYtd: 0,
+                    avgRevenue: 0,
+                    avgIncome: 0,
+                    avgTaxes: 0,
+                    latestMonth: null,
+                    latestCash: 0
+                };
+            }
+
+            const revenueYtd = yearData.reduce((sum, d) => sum + d.revenue, 0);
+            const incomeYtd = yearData.reduce((sum, d) => sum + (d.revenue - d.fixedCosts - d.variableCosts), 0);
+            const taxesYtd = yearData.reduce((sum, d) => sum + d.tax + d.zus, 0);
+
+            const lastMonths = yearData.slice(-Math.min(3, yearData.length));
+            const avgRevenue = lastMonths.reduce((sum, d) => sum + d.revenue, 0) / lastMonths.length;
+            const avgIncome = lastMonths.reduce((sum, d) => sum + (d.revenue - d.fixedCosts - d.variableCosts), 0) / lastMonths.length;
+            const avgTaxes = lastMonths.reduce((sum, d) => sum + d.tax + d.zus, 0) / lastMonths.length;
+            const latest = yearData[yearData.length - 1];
+
+            return {
+                yearData,
+                revenueYtd,
+                incomeYtd,
+                taxesYtd,
+                avgRevenue,
+                avgIncome,
+                avgTaxes,
+                latestMonth: latest.month,
+                latestCash: latest.cash
+            };
+        }
+
+        function getForecastText(limit, currentValue, avgValue, latestMonth) {
+            if (currentValue >= limit) return t('forecastExceeded');
+            if (avgValue <= 0 || !latestMonth) return t('forecastNoRisk');
+
+            const remaining = limit - currentValue;
+            const monthsToCross = Math.ceil(remaining / avgValue);
+            const [year, month] = latestMonth.split('-').map(num => parseInt(num, 10));
+            const forecastDate = new Date(year, month - 1 + monthsToCross, 1);
+            const monthName = forecastDate.toLocaleString(currentLanguage, { month: 'long' });
+            return t('forecastMonth', { month: monthName });
+        }
+
+        function renderTaxLimits() {
+            const container = document.getElementById('taxLimits');
+            const { yearData, revenueYtd, incomeYtd, avgRevenue, avgIncome, avgTaxes, latestMonth, latestCash } =
+                calculateYtdMetrics(clientProfile.taxYear);
+
+            if (yearData.length === 0) {
+                container.innerHTML = `<div class="limit-card">${t('noData')}</div>`;
+                return;
+            }
+
+            const cards = [];
+
+            if (clientProfile.vatStatus === 'no_vat') {
+                const limit = 200000;
+                const pct = (revenueYtd / limit) * 100;
+                const status = pct < 70 ? 'green' : pct < 90 ? 'orange' : 'red';
+                const forecast = getForecastText(limit, revenueYtd, avgRevenue, latestMonth);
+                cards.push({
+                    title: t('vatLimitTitle'),
+                    meta: t('vatLimitNote', {
+                        value: formatMoneyWithCurrency(revenueYtd, 'PLN'),
+                        limit: formatMoneyWithCurrency(limit, 'PLN'),
+                        pct: pct.toFixed(1),
+                        forecast
+                    }),
+                    pct,
+                    status
+                });
+            }
+
+            if (clientProfile.legalForm === 'jdg' && clientProfile.taxationSystem === 'skala') {
+                const limit = 120000;
+                const pct = (incomeYtd / limit) * 100;
+                const status = pct < 70 ? 'green' : pct < 90 ? 'orange' : 'red';
+                const forecast = getForecastText(limit, incomeYtd, avgIncome, latestMonth);
+                cards.push({
+                    title: t('skalaThresholdTitle'),
+                    meta: t('skalaThresholdNote', {
+                        value: formatMoneyWithCurrency(incomeYtd, 'PLN'),
+                        limit: formatMoneyWithCurrency(limit, 'PLN'),
+                        pct: pct.toFixed(1),
+                        forecast
+                    }),
+                    pct,
+                    status
+                });
+            }
+
+            const reserveMonths = avgTaxes > 0 ? (latestCash / avgTaxes) : 0;
+            const reserveStatus = reserveMonths < 1 ? 'red' : reserveMonths < 3 ? 'orange' : 'green';
+            cards.push({
+                title: t('taxReserveTitle'),
+                meta: `${reserveMonths.toFixed(1)} ${t('monthsShort')}`,
+                pct: Math.min(reserveMonths / 6 * 100, 100),
+                status: reserveStatus
+            });
+
+            container.innerHTML = cards.map(card => `
+                <div class="limit-card">
+                    <div class="limit-title">${card.title}</div>
+                    <div class="limit-meta">${card.meta}</div>
+                    <div class="limit-bar">
+                        <div class="limit-fill ${card.status}" style="width:${Math.min(card.pct, 100).toFixed(0)}%"></div>
+                    </div>
+                    <div class="limit-note">${card.status === 'green' ? '🟢' : card.status === 'orange' ? '🟠' : '🔴'}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderTaxComparison() {
+            const section = document.getElementById('taxComparisonSection');
+            const content = document.getElementById('taxComparisonContent');
+
+            const show = clientProfile.legalForm === 'jdg' &&
+                (clientProfile.taxationSystem === 'skala' || clientProfile.taxationSystem === 'ryczalt');
+            section.style.display = show ? 'block' : 'none';
+            if (!show) return;
+
+            const { yearData, revenueYtd, incomeYtd, taxesYtd } = calculateYtdMetrics(clientProfile.taxYear);
+            if (yearData.length === 0) {
+                content.innerHTML = `<div class="limit-card">${t('noData')}</div>`;
+                return;
+            }
+
+            const skalaTax = 0.12 * Math.min(incomeYtd, 120000) + 0.32 * Math.max(incomeYtd - 120000, 0);
+            const ryczaltTax = (clientProfile.ryczaltRate / 100) * revenueYtd;
+            const zus = clientProfile.includeZus ? taxesYtd : 0;
+
+            const skalaTotal = skalaTax + zus;
+            const ryczaltTotal = ryczaltTax + zus;
+            const winner = skalaTotal <= ryczaltTotal ? 'Skala' : 'Ryczałt';
+            const difference = Math.abs(skalaTotal - ryczaltTotal);
+
+            content.innerHTML = `
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>${t('taxationSkala')}</th>
+                            <th>${t('taxationRyczalt')}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>${t('comparisonBase')}</td>
+                            <td>${formatMoneyWithCurrency(incomeYtd, 'PLN')}</td>
+                            <td>${formatMoneyWithCurrency(revenueYtd, 'PLN')}</td>
+                        </tr>
+                        <tr>
+                            <td>${t('comparisonTax')}</td>
+                            <td>${formatMoneyWithCurrency(skalaTax, 'PLN')}</td>
+                            <td>${formatMoneyWithCurrency(ryczaltTax, 'PLN')}</td>
+                        </tr>
+                        <tr>
+                            <td>${t('comparisonZus')}</td>
+                            <td>${formatMoneyWithCurrency(zus, 'PLN')}</td>
+                            <td>${formatMoneyWithCurrency(zus, 'PLN')}</td>
+                        </tr>
+                        <tr>
+                            <td>${t('comparisonTotal')}</td>
+                            <td>${formatMoneyWithCurrency(skalaTotal, 'PLN')}</td>
+                            <td>${formatMoneyWithCurrency(ryczaltTotal, 'PLN')}</td>
+                        </tr>
+                        <tr>
+                            <td>${t('comparisonDifference')}</td>
+                            <td colspan="2">${formatMoneyWithCurrency(difference, 'PLN')}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="comparison-highlight">${t('comparisonWinner', { winner })}</div>
+                <div class="limit-note">${t('includeZusToggle')}: ${clientProfile.includeZus ? t('yes') : t('no')}</div>
+                <div class="limit-note">${t('estimationDisclaimer')}</div>
+            `;
+        }
+
+        function updatePdfMeta() {
+            const now = new Date().toISOString().slice(0, 10);
+            document.getElementById('pdfGenerated').textContent = `${t('pdfGeneratedOn')}: ${now}`;
+            document.getElementById('pdfPeriod').textContent = `${t('pdfPeriod')}: ${currentPeriod}M`;
+            document.getElementById('pdfCurrency').textContent = `${t('pdfCurrency')}: ${currentCurrency}`;
+        }
+
+        function buildPdfTemplate() {
+            const now = new Date().toISOString().slice(0, 10);
+            const metaLine = `${t('pdfMetaGenerated')}: ${now} • ${t('pdfMetaPeriod')}: ${currentPeriod}M • ${t('pdfMetaCurrency')}: ${currentCurrency}`;
+            document.getElementById('pdfMetaLine').textContent = metaLine;
+            document.getElementById('pdfMetaLine2').textContent = metaLine;
+            document.getElementById('pdfFooter1').textContent = metaLine;
+            document.getElementById('pdfFooter2').textContent = metaLine;
+
+            const latestIndex = monthlyData.length - 1;
+            if (latestIndex >= 0) {
+                const latest = monthlyData[latestIndex];
+                const status = latest.revenue > 0 ? 'OK' : t('pdfNoData');
+                document.getElementById('pdfStatusBadge').textContent = status;
+                document.getElementById('pdfStatusBadge2').textContent = status;
+            } else {
+                document.getElementById('pdfStatusBadge').textContent = t('pdfNoData');
+                document.getElementById('pdfStatusBadge2').textContent = t('pdfNoData');
+            }
+
+            document.getElementById('pdfClientProfileKV').innerHTML = renderPdfClientProfileKV();
+            document.getElementById('pdfTaxLimitsBlock').innerHTML = renderPdfTaxLimits();
+            document.getElementById('pdfKpiGrid').innerHTML = renderPdfKpis();
+            document.getElementById('pdfInsightsBlock').innerHTML = renderPdfInsights();
+            renderPdfTaxComparison();
+        }
+
+        function renderPdfClientProfileKV() {
+            const vatLabel = t(clientProfile.vatStatus === 'no_vat' ? 'vatNoVat' : clientProfile.vatStatus === 'vat' ? 'vatVat' : 'vatVatEu');
+            const legalFormLabel = t(clientProfile.legalForm === 'jdg' ? 'legalFormJdg' : 'legalFormSpzoo');
+            const taxationLabel = t(
+                clientProfile.taxationSystem === 'skala' ? 'taxationSkala' :
+                clientProfile.taxationSystem === 'liniowy' ? 'taxationLiniowy' :
+                clientProfile.taxationSystem === 'ryczalt' ? 'taxationRyczalt' :
+                clientProfile.taxationSystem === 'cit' ? 'taxationCit' : 'taxationEstonianCit'
+            );
+
+            const items = [
+                [t('companyName'), clientProfile.companyName || '—'],
+                [t('nip'), clientProfile.nip || '—'],
+                [t('legalForm'), legalFormLabel || '—'],
+                [t('taxationSystem'), taxationLabel || '—'],
+                [t('vatStatus'), vatLabel || '—'],
+                [t('exportImport'), clientProfile.exportImport ? t('yes') : t('no')],
+                [t('taxYear'), clientProfile.taxYear || '—']
+            ];
+
+            if (clientProfile.taxationSystem === 'ryczalt') {
+                items.push([t('ryczaltRate'), `${clientProfile.ryczaltRate || 0}%`]);
+            }
+
+            return items.map(([label, value]) => `<div>${label}<span>${value}</span></div>`).join('');
+        }
+
+        function renderPdfTaxLimits() {
+            const { yearData, revenueYtd, incomeYtd, avgRevenue, avgIncome, latestMonth } =
+                calculateYtdMetrics(clientProfile.taxYear);
+            if (yearData.length === 0) {
+                return `<div class="pdf-limit">${t('pdfNoData')}</div>`;
+            }
+
+            const blocks = [];
+
+            if (clientProfile.vatStatus === 'no_vat') {
+                const limit = 200000;
+                const pct = (revenueYtd / limit) * 100;
+                const status = pct < 70 ? 'green' : pct < 90 ? 'orange' : 'red';
+                const forecast = getForecastText(limit, revenueYtd, avgRevenue, latestMonth);
+                blocks.push(`
+                    <div class="pdf-limit">
+                        <div class="pdf-limit-title">${t('vatLimitTitle')}</div>
+                        <div class="pdf-limit-bar">
+                            <div class="pdf-limit-fill" style="width:${Math.min(pct, 100).toFixed(0)}%; background:${status === 'green' ? '#10b981' : status === 'orange' ? '#f59e0b' : '#ef4444'};"></div>
+                        </div>
+                        <div class="pdf-limit-meta">${formatMoneyWithCurrency(revenueYtd, 'PLN')} / ${formatMoneyWithCurrency(limit, 'PLN')} (${pct.toFixed(1)}%) • ${forecast}</div>
+                    </div>
+                `);
+            }
+
+            if (clientProfile.legalForm === 'jdg' && clientProfile.taxationSystem === 'skala') {
+                const limit = 120000;
+                const pct = (incomeYtd / limit) * 100;
+                const status = pct < 70 ? 'green' : pct < 90 ? 'orange' : 'red';
+                const forecast = getForecastText(limit, incomeYtd, avgIncome, latestMonth);
+                blocks.push(`
+                    <div class="pdf-limit">
+                        <div class="pdf-limit-title">${t('skalaThresholdTitle')}</div>
+                        <div class="pdf-limit-bar">
+                            <div class="pdf-limit-fill" style="width:${Math.min(pct, 100).toFixed(0)}%; background:${status === 'green' ? '#10b981' : status === 'orange' ? '#f59e0b' : '#ef4444'};"></div>
+                        </div>
+                        <div class="pdf-limit-meta">${formatMoneyWithCurrency(incomeYtd, 'PLN')} / ${formatMoneyWithCurrency(limit, 'PLN')} (${pct.toFixed(1)}%) • ${forecast}</div>
+                    </div>
+                `);
+            }
+
+            return blocks.join('') || `<div class="pdf-limit">${t('pdfNotAvailable')}</div>`;
+        }
+
+        function renderPdfKpis() {
+            if (monthlyData.length === 0) {
+                return `<div class="pdf-kpi-card">${t('pdfNoData')}</div>`;
+            }
+            const latestIndex = monthlyData.length - 1;
+            const latest = monthlyData[latestIndex];
+            const kpis = calculateKPIs(latest, latestIndex);
+
+            const items = [
+                { label: t('kpiRevenue'), value: formatMoney(latest.revenue) },
+                { label: t('kpiNetProfit'), value: formatMoney(kpis.netProfit) },
+                { label: t('kpiNetMargin'), value: `${kpis.netMargin.toFixed(1)}%` },
+                { label: t('kpiCashBuffer'), value: `${kpis.cashBuffer.toFixed(1)} ${t('monthsShort')}` }
+            ];
+
+            return items.map(item => `
+                <div class="pdf-kpi-card">
+                    <div class="pdf-kpi-label">${item.label}</div>
+                    <div class="pdf-kpi-value">${item.value}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderPdfInsights() {
+            const insights = Array.from(document.querySelectorAll('#insights .insight')).slice(0, 8);
+            if (insights.length === 0) {
+                return `<div class="pdf-insight">${t('pdfNoData')}</div>`;
+            }
+
+            return insights.map(insight => {
+                const title = insight.querySelector('.insight-title')?.textContent || '';
+                const text = insight.querySelector('.insight-text')?.textContent || '';
+                const color = getComputedStyle(insight).getPropertyValue('--insight-color') || '#10b981';
+                return `
+                    <div class="pdf-insight" style="border-left-color:${color}">
+                        <div><strong>${title}</strong></div>
+                        <div>${text}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderPdfTaxComparison() {
+            const card = document.getElementById('pdfTaxCompareCard');
+            const content = document.getElementById('pdfTaxCompareBlock');
+            const show = clientProfile.legalForm === 'jdg' &&
+                (clientProfile.taxationSystem === 'skala' || clientProfile.taxationSystem === 'ryczalt') &&
+                clientProfile.ryczaltRate > 0;
+
+            if (!show) {
+                card.style.display = 'none';
+                return;
+            }
+            card.style.display = 'block';
+
+            const { yearData, revenueYtd, incomeYtd, taxesYtd } = calculateYtdMetrics(clientProfile.taxYear);
+            if (yearData.length === 0) {
+                content.innerHTML = `<div>${t('pdfNoData')}</div>`;
+                return;
+            }
+
+            const skalaTax = 0.12 * Math.min(incomeYtd, 120000) + 0.32 * Math.max(incomeYtd - 120000, 0);
+            const ryczaltTax = (clientProfile.ryczaltRate / 100) * revenueYtd;
+            const zus = clientProfile.includeZus ? taxesYtd : 0;
+            const skalaTotal = skalaTax + zus;
+            const ryczaltTotal = ryczaltTax + zus;
+            const winner = skalaTotal <= ryczaltTotal ? t('taxationSkala') : t('taxationRyczalt');
+            const difference = Math.abs(skalaTotal - ryczaltTotal);
+
+            content.innerHTML = `
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>${t('taxationSkala')}</th>
+                            <th>${t('taxationRyczalt')}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>${t('comparisonBase')}</td>
+                            <td>${formatMoneyWithCurrency(incomeYtd, 'PLN')}</td>
+                            <td>${formatMoneyWithCurrency(revenueYtd, 'PLN')}</td>
+                        </tr>
+                        <tr>
+                            <td>${t('comparisonTax')}</td>
+                            <td>${formatMoneyWithCurrency(skalaTax, 'PLN')}</td>
+                            <td>${formatMoneyWithCurrency(ryczaltTax, 'PLN')}</td>
+                        </tr>
+                        <tr>
+                            <td>${t('comparisonZus')}</td>
+                            <td>${formatMoneyWithCurrency(zus, 'PLN')}</td>
+                            <td>${formatMoneyWithCurrency(zus, 'PLN')}</td>
+                        </tr>
+                        <tr>
+                            <td>${t('comparisonTotal')}</td>
+                            <td>${formatMoneyWithCurrency(skalaTotal, 'PLN')}</td>
+                            <td>${formatMoneyWithCurrency(ryczaltTotal, 'PLN')}</td>
+                        </tr>
+                        <tr>
+                            <td>${t('comparisonDifference')}</td>
+                            <td colspan="2">${formatMoneyWithCurrency(difference, 'PLN')}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="comparison-highlight">${t('comparisonWinner', { winner })}</div>
+                <div class="limit-note">${t('includeZusToggle')}: ${clientProfile.includeZus ? t('yes') : t('no')}</div>
+            `;
+        }
+
+        function downloadPDF() {
+            buildPdfTemplate();
+            const report = document.getElementById('pdfReport');
+            report.style.display = 'block';
+            const month = new Date().toISOString().slice(0, 10);
+            const filename = `financial-dashboard-${month}.pdf`;
+            const element = report;
+
+            const options = {
+                margin: 8,
+                filename,
+                image: { type: 'jpeg', quality: 0.95 },
+                html2canvas: { scale: 2, useCORS: true },
+                pagebreak: { mode: ['css', 'legacy'] },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().set(options).from(element).save()
+                .then(() => {
+                    report.style.display = 'none';
+                })
+                .catch((err) => {
+                    console.error('PDF generation failed:', err);
+                    alert('Failed to generate PDF. Please try again.');
+                    report.style.display = 'none';
+                });
+        }
+
+        function formatMoney(value) {
+            return formatMoneyWithCurrency(value, currentCurrency);
+        }
+
+        function getFilteredData() {
+            return monthlyData.slice(-currentPeriod);
+        }
+
+        function calculateKPIs(data, index = null) {
+            const totalCosts = data.fixedCosts + data.variableCosts;
+            const totalTaxes = data.tax + data.zus;
+            const netProfit = data.revenue - totalCosts - totalTaxes;
+            const netMargin = data.revenue > 0 ? (netProfit / data.revenue) * 100 : 0;
+            const fixedCostRatio = totalCosts > 0 ? (data.fixedCosts / totalCosts) * 100 : 0;
+            const variableCostRatio = data.revenue > 0 ? (data.variableCosts / data.revenue) * 100 : 0;
+            const breakEven = variableCostRatio < 100 ? data.fixedCosts / (1 - variableCostRatio / 100) : 0;
+            const safetyMargin = data.revenue > 0 ? ((data.revenue - breakEven) / data.revenue) * 100 : 0;
+            
+            // Enhanced: Cash Buffer using 3-month average costs
+            let cashBuffer = 0;
+            if (index !== null && index >= 2) {
+                const last3Costs = [
+                    monthlyData[index].fixedCosts + monthlyData[index].variableCosts,
+                    monthlyData[index - 1].fixedCosts + monthlyData[index - 1].variableCosts,
+                    monthlyData[index - 2].fixedCosts + monthlyData[index - 2].variableCosts
+                ];
+                const avgCosts = last3Costs.reduce((a, b) => a + b, 0) / 3;
+                cashBuffer = avgCosts > 0 ? data.cash / avgCosts : 0;
+            } else {
+                cashBuffer = totalCosts > 0 ? data.cash / totalCosts : 0;
+            }
+
+            // New metric: Operating Leverage
+            const operatingLeverage = data.revenue > 0 ? (data.fixedCosts / data.revenue) * 100 : 0;
+
+            return {
+                totalCosts,
+                totalTaxes,
+                netProfit,
+                netMargin,
+                fixedCostRatio,
+                variableCostRatio,
+                breakEven,
+                safetyMargin,
+                cashBuffer,
+                operatingLeverage
+            };
+        }
+
+        function calculateAdvancedMetrics() {
+            const filteredData = getFilteredData();
+            
+            // Revenue Volatility (last 6 months or available)
+            const revenueData = filteredData.slice(-Math.min(6, filteredData.length));
+            const revenues = revenueData.map(d => d.revenue);
+            if (revenues.length === 0) {
+                return {
+                    revenueVolatility: 0,
+                    taxShockRatio: 0,
+                    profitStability: 0,
+                    profitableMonths: 0,
+                    totalMonths: 0
+                };
+            }
+
+            const avgRevenue = revenues.reduce((a, b) => a + b, 0) / revenues.length;
+            const variance = revenues.reduce((sum, r) => sum + Math.pow(r - avgRevenue, 2), 0) / revenues.length;
+            const stdDev = Math.sqrt(variance);
+            const revenueVolatility = avgRevenue > 0 ? (stdDev / avgRevenue) * 100 : 0;
+
+            // Tax Shock Ratio (max tax / avg monthly revenue)
+            const allTaxes = monthlyData.map(d => d.tax + d.zus);
+            const maxTax = Math.max(...allTaxes);
+            const taxShockRatio = avgRevenue > 0 ? (maxTax / avgRevenue) * 100 : 0;
+
+            // Profit Stability (% of profitable months)
+            const profitableMonths = monthlyData.filter((d, i) => {
+                const kpi = calculateKPIs(d, i);
+                return kpi.netProfit > 0;
+            }).length;
+            const profitStability = monthlyData.length > 0 ? (profitableMonths / monthlyData.length) * 100 : 0;
+
+            return {
+                revenueVolatility,
+                taxShockRatio,
+                profitStability,
+                profitableMonths,
+                totalMonths: monthlyData.length
+            };
+        }
+
+        function getStatus(value, thresholds) {
+            if (value <= thresholds.critical) return { emoji: '🔴', color: '#ef4444' };
+            if (value <= thresholds.warning) return { emoji: '🟠', color: '#f59e0b' };
+            return { emoji: '🟢', color: '#10b981' };
+        }
+
+        function updateKPICards() {
+            const container = document.getElementById('kpiCards');
+            if (monthlyData.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+
+            const latestIndex = monthlyData.length - 1;
+            const latest = monthlyData[latestIndex];
+            const kpis = calculateKPIs(latest, latestIndex);
+            const advanced = calculateAdvancedMetrics();
+
+            const cards = [
+                {
+                    label: t('kpiRevenue'),
+                    value: formatMoney(latest.revenue),
+                    status: getStatus(latest.revenue, { critical: 0, warning: 50000 }),
+                    color: '#3b82f6'
+                },
+                {
+                    label: t('kpiNetProfit'),
+                    value: formatMoney(kpis.netProfit),
+                    status: getStatus(kpis.netProfit, { critical: 0, warning: 5000 }),
+                    color: kpis.netProfit >= 0 ? '#10b981' : '#ef4444'
+                },
+                {
+                    label: t('kpiNetMargin'),
+                    value: `${kpis.netMargin.toFixed(1)}%`,
+                    status: getStatus(kpis.netMargin, { critical: 0, warning: 10 }),
+                    color: '#8b5cf6'
+                },
+                {
+                    label: t('kpiCashBuffer'),
+                    value: `${kpis.cashBuffer.toFixed(1)} mo`,
+                    status: getStatus(kpis.cashBuffer, { critical: 1, warning: 3 }),
+                    color: '#14b8a6'
+                },
+                {
+                    label: t('kpiOperatingLeverage'),
+                    value: `${kpis.operatingLeverage.toFixed(1)}%`,
+                    status: getStatus(100 - kpis.operatingLeverage, { critical: 50, warning: 60 }),
+                    color: '#f59e0b'
+                },
+                {
+                    label: t('kpiRevenueVolatility'),
+                    value: `${advanced.revenueVolatility.toFixed(1)}%`,
+                    status: getStatus(100 - advanced.revenueVolatility, { critical: 60, warning: 80 }),
+                    color: '#ec4899'
+                },
+                {
+                    label: t('kpiTaxShock'),
+                    value: `${advanced.taxShockRatio.toFixed(1)}%`,
+                    status: getStatus(100 - advanced.taxShockRatio, { critical: 80, warning: 90 }),
+                    color: '#6366f1'
+                },
+                {
+                    label: t('kpiProfitStability'),
+                    value: `${advanced.profitStability.toFixed(0)}%`,
+                    status: getStatus(advanced.profitStability, { critical: 50, warning: 75 }),
+                    color: '#10b981'
+                }
+            ];
+
+            container.innerHTML = cards.map(card => `
+                <div class="kpi-card" style="--kpi-color: ${card.color}">
+                    <div class="kpi-status">${card.status.emoji}</div>
+                    <div class="kpi-label">${card.label}</div>
+                    <div class="kpi-value">${card.value}</div>
+                </div>
+            `).join('');
+        }
+
+        function updateCharts() {
+            const filteredData = getFilteredData();
+            if (filteredData.length === 0) {
+                Object.keys(charts).forEach(key => {
+                    charts[key].destroy();
+                });
+                charts = {};
+                return;
+            }
+
+            const labels = filteredData.map(d => d.month.substring(5));
+            const kpisArray = filteredData.map((d, i) => {
+                const globalIndex = monthlyData.findIndex(md => md.month === d.month);
+                return calculateKPIs(d, globalIndex);
+            });
+
+            // Revenue vs Break-Even
+            updateChart('revenueChart', {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: t('labelRevenue'),
+                            data: filteredData.map(d => d.revenue),
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: t('labelBreakEven'),
+                            data: kpisArray.map(k => k.breakEven),
+                            borderColor: '#ef4444',
+                            borderDash: [5, 5],
+                            tension: 0.4
+                        }
+                    ]
+                }
+            });
+
+            // Net Profit
+            updateChart('profitChart', {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: t('labelNetProfit'),
+                        data: kpisArray.map(k => k.netProfit),
+                        backgroundColor: kpisArray.map(k => k.netProfit >= 0 ? '#10b981' : '#ef4444')
+                    }]
+                }
+            });
+
+            // Cost Structure
+            updateChart('costChart', {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: t('labelFixedCosts'),
+                            data: filteredData.map(d => d.fixedCosts),
+                            backgroundColor: '#8b5cf6'
+                        },
+                        {
+                            label: t('labelVariableCosts'),
+                            data: filteredData.map(d => d.variableCosts),
+                            backgroundColor: '#3b82f6'
+                        },
+                        {
+                            label: t('labelTaxes'),
+                            data: kpisArray.map(k => k.totalTaxes),
+                            backgroundColor: '#f59e0b'
+                        }
+                    ]
+                },
+                options: {
+                    scales: {
+                        x: { stacked: true },
+                        y: { stacked: true }
+                    }
+                }
+            });
+
+            // Net Margin
+            updateChart('marginChart', {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: t('labelNetMargin'),
+                        data: kpisArray.map(k => k.netMargin),
+                        borderColor: '#8b5cf6',
+                        backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Cash Buffer
+            updateChart('cashChart', {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: t('labelCashBuffer'),
+                        data: kpisArray.map(k => k.cashBuffer),
+                        borderColor: '#14b8a6',
+                        backgroundColor: 'rgba(20, 184, 166, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                }
+            });
+        }
+
+        function mergeOptions(base, extra) {
+            const output = { ...base };
+            Object.keys(extra || {}).forEach(key => {
+                const baseValue = output[key];
+                const extraValue = extra[key];
+                if (baseValue && typeof baseValue === 'object' && !Array.isArray(baseValue) &&
+                    extraValue && typeof extraValue === 'object' && !Array.isArray(extraValue)) {
+                    output[key] = mergeOptions(baseValue, extraValue);
+                } else {
+                    output[key] = extraValue;
+                }
+            });
+            return output;
+        }
+
+        function updateChart(id, config) {
+            const ctx = document.getElementById(id).getContext('2d');
+            
+            if (charts[id]) {
+                charts[id].destroy();
+            }
+
+            const defaultOptions = {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#e4e6eb',
+                            font: {
+                                family: 'JetBrains Mono'
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        grid: {
+                            color: '#2d3748'
+                        },
+                        ticks: {
+                            color: '#9ca3af',
+                            font: {
+                                family: 'JetBrains Mono'
+                            }
+                        }
+                    },
+                    x: {
+                        grid: {
+                            color: '#2d3748'
+                        },
+                        ticks: {
+                            color: '#9ca3af',
+                            font: {
+                                family: 'JetBrains Mono'
+                            }
+                        }
+                    }
+                }
+            };
+
+            config.options = mergeOptions(defaultOptions, config.options);
+            charts[id] = new Chart(ctx, config);
+        }
+
+        function updateInsights() {
+            const container = document.getElementById('insights');
+            if (monthlyData.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+
+            const latestIndex = monthlyData.length - 1;
+            const latest = monthlyData[latestIndex];
+            const kpis = calculateKPIs(latest, latestIndex);
+            const advanced = calculateAdvancedMetrics();
+
+            let insights = [];
+
+            // Business Status
+            if (kpis.netMargin < 0) {
+                insights.push({
+                    title: '🔴 ' + t('statusUnprofitable'),
+                    text: t('insightUnprofitable'),
+                    color: '#ef4444'
+                });
+            } else if (kpis.netMargin < 5) {
+                insights.push({
+                    title: '🟠 ' + t('statusSurvival'),
+                    text: t('insightSurvival'),
+                    color: '#f59e0b'
+                });
+            } else {
+                insights.push({
+                    title: '🟢 ' + t('statusProfitable'),
+                    text: t('insightProfitable', { margin: kpis.netMargin.toFixed(1) }),
+                    color: '#10b981'
+                });
+            }
+
+            // Cash Flow Risk (enhanced with 3-month avg)
+            if (kpis.cashBuffer < 1) {
+                insights.push({
+                    title: '🔴 ' + t('cashCritical'),
+                    text: t('insightCashCritical'),
+                    color: '#ef4444'
+                });
+            } else if (kpis.cashBuffer < 3) {
+                insights.push({
+                    title: '🟠 ' + t('cashCaution'),
+                    text: t('insightCashCaution', { buffer: kpis.cashBuffer.toFixed(1) }),
+                    color: '#f59e0b'
+                });
+            } else {
+                insights.push({
+                    title: '🟢 ' + t('cashStable'),
+                    text: t('insightCashStable', { buffer: kpis.cashBuffer.toFixed(1) }),
+                    color: '#10b981'
+                });
+            }
+
+            // Revenue Volatility
+            if (advanced.revenueVolatility > 40) {
+                insights.push({
+                    title: '🔴 ' + t('kpiRevenueVolatility'),
+                    text: t('insightVolatilityHigh', { volatility: advanced.revenueVolatility.toFixed(1) }),
+                    color: '#ef4444'
+                });
+            } else if (advanced.revenueVolatility > 20) {
+                insights.push({
+                    title: '🟠 ' + t('kpiRevenueVolatility'),
+                    text: t('insightVolatilityModerate', { volatility: advanced.revenueVolatility.toFixed(1) }),
+                    color: '#f59e0b'
+                });
+            } else {
+                insights.push({
+                    title: '🟢 ' + t('kpiRevenueVolatility'),
+                    text: t('insightVolatilityLow', { volatility: advanced.revenueVolatility.toFixed(1) }),
+                    color: '#10b981'
+                });
+            }
+
+            // Operating Leverage
+            if (kpis.operatingLeverage > 40) {
+                insights.push({
+                    title: '🟠 ' + t('kpiOperatingLeverage'),
+                    text: t('insightLeverageHigh', { leverage: kpis.operatingLeverage.toFixed(1) }),
+                    color: '#f59e0b'
+                });
+            } else {
+                insights.push({
+                    title: '🟢 ' + t('kpiOperatingLeverage'),
+                    text: t('insightLeverageLow', { leverage: kpis.operatingLeverage.toFixed(1) }),
+                    color: '#10b981'
+                });
+            }
+
+            // Tax Shock Ratio
+            if (advanced.taxShockRatio > 20) {
+                insights.push({
+                    title: '🔴 ' + t('kpiTaxShock'),
+                    text: t('insightTaxShockHigh', { ratio: advanced.taxShockRatio.toFixed(1) }),
+                    color: '#ef4444'
+                });
+            } else if (advanced.taxShockRatio > 10) {
+                insights.push({
+                    title: '🟠 ' + t('kpiTaxShock'),
+                    text: t('insightTaxShockModerate', { ratio: advanced.taxShockRatio.toFixed(1) }),
+                    color: '#f59e0b'
+                });
+            } else {
+                insights.push({
+                    title: '🟢 ' + t('kpiTaxShock'),
+                    text: t('insightTaxShockLow', { ratio: advanced.taxShockRatio.toFixed(1) }),
+                    color: '#10b981'
+                });
+            }
+
+            // Profit Stability
+            if (advanced.profitStability < 50) {
+                insights.push({
+                    title: '🔴 ' + t('kpiProfitStability'),
+                    text: t('insightProfitStabilityLow', { 
+                        stability: advanced.profitStability.toFixed(0),
+                        profitable: advanced.profitableMonths,
+                        total: advanced.totalMonths
+                    }),
+                    color: '#ef4444'
+                });
+            } else if (advanced.profitStability < 75) {
+                insights.push({
+                    title: '🟠 ' + t('kpiProfitStability'),
+                    text: t('insightProfitStabilityModerate', { 
+                        stability: advanced.profitStability.toFixed(0),
+                        profitable: advanced.profitableMonths,
+                        total: advanced.totalMonths
+                    }),
+                    color: '#f59e0b'
+                });
+            } else {
+                insights.push({
+                    title: '🟢 ' + t('kpiProfitStability'),
+                    text: t('insightProfitStabilityHigh', { 
+                        stability: advanced.profitStability.toFixed(0),
+                        profitable: advanced.profitableMonths,
+                        total: advanced.totalMonths
+                    }),
+                    color: '#10b981'
+                });
+            }
+
+            // Sustainability
+            if (kpis.safetyMargin < 10) {
+                insights.push({
+                    title: '🔴 ' + t('sustainFragile'),
+                    text: t('insightSustainFragile', { margin: kpis.safetyMargin.toFixed(1) }),
+                    color: '#ef4444'
+                });
+            } else if (kpis.safetyMargin < 20) {
+                insights.push({
+                    title: '🟠 ' + t('sustainModerate'),
+                    text: t('insightSustainModerate', { margin: kpis.safetyMargin.toFixed(1) }),
+                    color: '#f59e0b'
+                });
+            } else {
+                insights.push({
+                    title: '🟢 ' + t('sustainResilient'),
+                    text: t('insightSustainResilient', { margin: kpis.safetyMargin.toFixed(1) }),
+                    color: '#10b981'
+                });
+            }
+
+            container.innerHTML = insights.map(insight => `
+                <div class="insight" style="--insight-color: ${insight.color}">
+                    <div class="insight-title">${insight.title}</div>
+                    <div class="insight-text">${insight.text}</div>
+                </div>
+            `).join('');
+        }
+
+        function initClientProfileHandlers() {
+            document.getElementById('companyName').addEventListener('input', (e) => {
+                clientProfile.companyName = e.target.value;
+                updateClientProfileSummary();
+            });
+
+            document.getElementById('nip').addEventListener('input', (e) => {
+                clientProfile.nip = e.target.value;
+                updateClientProfileSummary();
+            });
+
+            document.getElementById('legalForm').addEventListener('change', (e) => {
+                clientProfile.legalForm = e.target.value;
+                updateTaxationOptions();
+                updateClientProfileUI();
+                updateDashboard();
+            });
+
+            document.getElementById('taxationSystem').addEventListener('change', (e) => {
+                clientProfile.taxationSystem = e.target.value;
+                updateClientProfileUI();
+                updateDashboard();
+            });
+
+            document.querySelectorAll('.vat-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    clientProfile.vatStatus = btn.dataset.value;
+                    updateClientProfileUI();
+                    updateDashboard();
+                });
+            });
+
+            document.getElementById('exportImport').addEventListener('change', (e) => {
+                clientProfile.exportImport = e.target.checked;
+                updateClientProfileSummary();
+            });
+
+            document.getElementById('ryczaltRate').addEventListener('input', (e) => {
+                clientProfile.ryczaltRate = parseFloat(e.target.value) || 0;
+                updateDashboard();
+            });
+
+            document.getElementById('taxYear').addEventListener('change', (e) => {
+                clientProfile.taxYear = parseInt(e.target.value, 10);
+                updateDashboard();
+            });
+
+            document.getElementById('includeZus').addEventListener('change', (e) => {
+                clientProfile.includeZus = e.target.checked;
+                updateDashboard();
+            });
+        }
+
+        function updateMonthSelector() {
+            const container = document.getElementById('monthSelector');
+            container.innerHTML = monthlyData.map((data, index) => `
+                <button class="month-btn ${index === monthlyData.length - 1 ? 'active' : ''}" 
+                        onclick="selectMonth(${index})">
+                    ${data.month}
+                </button>
+            `).join('');
+        }
+
+        function selectMonth(index) {
+            const data = monthlyData[index];
+            document.getElementById('month').value = data.month;
+            document.getElementById('revenue').value = data.revenue;
+            document.getElementById('fixedCosts').value = data.fixedCosts;
+            document.getElementById('variableCosts').value = data.variableCosts;
+            document.getElementById('tax').value = data.tax;
+            document.getElementById('zus').value = data.zus;
+            document.getElementById('cash').value = data.cash;
+
+            document.querySelectorAll('.month-btn').forEach((btn, i) => {
+                btn.classList.toggle('active', i === index);
+            });
+        }
+
+        function addMonth() {
+            const newData = {
+                month: document.getElementById('month').value,
+                revenue: parseFloat(document.getElementById('revenue').value) || 0,
+                fixedCosts: parseFloat(document.getElementById('fixedCosts').value) || 0,
+                variableCosts: parseFloat(document.getElementById('variableCosts').value) || 0,
+                tax: parseFloat(document.getElementById('tax').value) || 0,
+                zus: parseFloat(document.getElementById('zus').value) || 0,
+                cash: parseFloat(document.getElementById('cash').value) || 0
+            };
+
+            const existingIndex = monthlyData.findIndex(d => d.month === newData.month);
+            if (existingIndex >= 0) {
+                monthlyData[existingIndex] = newData;
+            } else {
+                monthlyData.push(newData);
+                monthlyData.sort((a, b) => a.month.localeCompare(b.month));
+            }
+
+            updateTaxYearOptions();
+            updateDashboard();
+        }
+
+        function updateDashboard() {
+            updateKPICards();
+            updateCharts();
+            updateInsights();
+            updateMonthSelector();
+            updateClientProfileSummary();
+            renderTaxLimits();
+            renderTaxComparison();
+            updatePdfMeta();
+        }
+
+        // Initialize
+        updateTaxYearOptions();
+        updateTaxationOptions();
+        updateClientProfileUI();
+        updateClientProfileSummary();
+        initClientProfileHandlers();
+        updateTranslations();
+        setPeriod(currentPeriod);
+        setCurrency(currentCurrency);
+        updateDashboard();
+    </script>
+</body>
+</html>
