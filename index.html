@@ -116,13 +116,13 @@
         <!-- Input Section -->
         <div class="section">
             <div class="section-title" data-translate="dataInput">Data Input</div>
-            
+
             <div class="month-selector pdf-hide" id="monthSelector"></div>
 
             <div class="input-grid pdf-hide">
                 <div class="input-group">
                     <label data-translate="month">Month</label>
-                    <input type="month" id="month" value="2024-01">
+                    <input type="month" id="month" value="2025-01">
                 </div>
                 <div class="input-group">
                     <label data-translate="revenue">Revenue</label>
@@ -297,6 +297,7 @@
                 pdfCurrency: 'Currency',
                 downloadPdf: 'Download PDF',
                 noData: 'No data',
+                noDataForYear: 'No data for {year}. Add months for this year.',
                 yes: 'Yes',
                 no: 'No',
                 forecastExceeded: 'Already exceeded',
@@ -313,7 +314,7 @@
                 pdfDetailsTitle: 'Details',
                 pdfClientProfile: 'Client Profile',
                 pdfTaxLimits: 'Tax Limits',
-                pdfKpiSummary: 'KPI Summary (latest month)',
+                pdfKpiSummary: 'KPI Summary (selected period)',
                 pdfInsights: 'Insights',
                 pdfTaxComparison: 'Year-end Tax Comparison (Skala vs Ryczałt)',
                 pdfEstimateDisclaimer: 'Estimate only. Depends on reliefs and details.',
@@ -425,6 +426,7 @@
                 pdfCurrency: 'Waluta',
                 downloadPdf: 'Pobierz PDF',
                 noData: 'Brak danych',
+                noDataForYear: 'Brak danych dla roku {year}. Dodaj miesiące dla tego roku.',
                 yes: 'Tak',
                 no: 'Nie',
                 forecastExceeded: 'Już przekroczono',
@@ -441,7 +443,7 @@
                 pdfDetailsTitle: 'Szczegóły',
                 pdfClientProfile: 'Profil Klienta',
                 pdfTaxLimits: 'Limity Podatkowe',
-                pdfKpiSummary: 'Podsumowanie KPI (ostatni miesiąc)',
+                pdfKpiSummary: 'Podsumowanie KPI (wybrany okres)',
                 pdfInsights: 'Wnioski',
                 pdfTaxComparison: 'Porównanie na koniec roku: Skala vs Ryczałt',
                 pdfEstimateDisclaimer: 'Szacunek. Zależy od ulg i szczegółów.',
@@ -554,6 +556,7 @@
                 pdfCurrency: 'Валюта',
                 downloadPdf: 'Скачать PDF',
                 noData: 'Нет данных',
+                noDataForYear: 'Нет данных за {year}. Добавьте месяцы для этого года.',
                 yes: 'Да',
                 no: 'Нет',
                 forecastExceeded: 'Уже превышено',
@@ -570,7 +573,7 @@
                 pdfDetailsTitle: 'Детали',
                 pdfClientProfile: 'Профиль Клиента',
                 pdfTaxLimits: 'Налоговые Лимиты',
-                pdfKpiSummary: 'KPI (последний месяц)',
+                pdfKpiSummary: 'KPI (выбранный период)',
                 pdfInsights: 'Инсайты',
                 pdfTaxComparison: 'Сравнение на конец года: Скала vs Рычалт',
                 pdfEstimateDisclaimer: 'Оценка. Зависит от льгот и деталей.',
@@ -650,18 +653,18 @@
 
         // Sample data
         let monthlyData = [
-            { month: "2024-01", revenue: 50000, fixedCosts: 15000, variableCosts: 20000, tax: 2000, zus: 1500, cash: 25000 },
-            { month: "2024-02", revenue: 55000, fixedCosts: 15000, variableCosts: 22000, tax: 2200, zus: 1500, cash: 28300 },
-            { month: "2024-03", revenue: 48000, fixedCosts: 15000, variableCosts: 19200, tax: 1920, zus: 1500, cash: 26680 },
-            { month: "2024-04", revenue: 60000, fixedCosts: 15000, variableCosts: 24000, tax: 2400, zus: 1500, cash: 33780 },
-            { month: "2024-05", revenue: 52000, fixedCosts: 15000, variableCosts: 20800, tax: 2080, zus: 1500, cash: 28600 },
-            { month: "2024-06", revenue: 58000, fixedCosts: 15000, variableCosts: 23200, tax: 2320, zus: 1500, cash: 34580 },
-            { month: "2024-07", revenue: 54000, fixedCosts: 15000, variableCosts: 21600, tax: 2160, zus: 1500, cash: 30320 },
-            { month: "2024-08", revenue: 62000, fixedCosts: 15000, variableCosts: 24800, tax: 2480, zus: 1500, cash: 36540 },
-            { month: "2024-09", revenue: 56000, fixedCosts: 15000, variableCosts: 22400, tax: 2240, zus: 1500, cash: 32400 },
-            { month: "2024-10", revenue: 59000, fixedCosts: 15000, variableCosts: 23600, tax: 2360, zus: 1500, cash: 34940 },
-            { month: "2024-11", revenue: 57000, fixedCosts: 15000, variableCosts: 22800, tax: 2280, zus: 1500, cash: 33360 },
-            { month: "2024-12", revenue: 61000, fixedCosts: 15000, variableCosts: 24400, tax: 2440, zus: 1500, cash: 36020 }
+            { month: "2025-01", revenue: 50000, fixedCosts: 15000, variableCosts: 20000, tax: 2000, zus: 1500, cash: 25000 },
+            { month: "2025-02", revenue: 55000, fixedCosts: 15000, variableCosts: 22000, tax: 2200, zus: 1500, cash: 28300 },
+            { month: "2025-03", revenue: 48000, fixedCosts: 15000, variableCosts: 19200, tax: 1920, zus: 1500, cash: 26680 },
+            { month: "2025-04", revenue: 60000, fixedCosts: 15000, variableCosts: 24000, tax: 2400, zus: 1500, cash: 33780 },
+            { month: "2025-05", revenue: 52000, fixedCosts: 15000, variableCosts: 20800, tax: 2080, zus: 1500, cash: 28600 },
+            { month: "2025-06", revenue: 58000, fixedCosts: 15000, variableCosts: 23200, tax: 2320, zus: 1500, cash: 34580 },
+            { month: "2025-07", revenue: 54000, fixedCosts: 15000, variableCosts: 21600, tax: 2160, zus: 1500, cash: 30320 },
+            { month: "2025-08", revenue: 62000, fixedCosts: 15000, variableCosts: 24800, tax: 2480, zus: 1500, cash: 36540 },
+            { month: "2025-09", revenue: 56000, fixedCosts: 15000, variableCosts: 22400, tax: 2240, zus: 1500, cash: 32400 },
+            { month: "2025-10", revenue: 59000, fixedCosts: 15000, variableCosts: 23600, tax: 2360, zus: 1500, cash: 34940 },
+            { month: "2025-11", revenue: 57000, fixedCosts: 15000, variableCosts: 22800, tax: 2280, zus: 1500, cash: 33360 },
+            { month: "2025-12", revenue: 61000, fixedCosts: 15000, variableCosts: 24400, tax: 2440, zus: 1500, cash: 36020 }
         ];
 
         let charts = {};
@@ -721,25 +724,41 @@
         function updateTaxYearOptions() {
             const yearSelect = document.getElementById('taxYear');
             const years = new Set();
+            const currentYear = new Date().getFullYear();
+            const dataYears = new Set();
             monthlyData.forEach(d => {
                 const year = parseInt(d.month.substring(0, 4), 10);
-                if (!Number.isNaN(year)) years.add(year);
+                if (!Number.isNaN(year)) dataYears.add(year);
             });
-            if (years.size === 0) {
-                const currentYear = new Date().getFullYear();
-                years.add(currentYear);
-                years.add(currentYear - 1);
+            for (let y = currentYear; y >= 2024; y -= 1) {
+                years.add(y);
             }
             const sortedYears = Array.from(years).sort((a, b) => b - a);
-            if (sortedYears.length === 1) {
-                sortedYears.push(sortedYears[0] - 1);
-            }
 
             yearSelect.innerHTML = sortedYears.map(year => `<option value="${year}">${year}</option>`).join('');
-            if (!clientProfile.taxYear || !sortedYears.includes(clientProfile.taxYear)) {
-                clientProfile.taxYear = sortedYears[0];
+            const latestDataYear = dataYears.size ? Math.max(...Array.from(dataYears)) : null;
+            const hasDataForSelected = clientProfile.taxYear && dataYears.has(clientProfile.taxYear);
+            if (!clientProfile.taxYear || !sortedYears.includes(clientProfile.taxYear) || (!hasDataForSelected && latestDataYear)) {
+                clientProfile.taxYear = latestDataYear || sortedYears[0];
             }
             yearSelect.value = clientProfile.taxYear;
+        }
+
+        function initMonthConstraints() {
+            const currentYear = new Date().getFullYear();
+            const monthInput = document.getElementById('month');
+            monthInput.min = '2024-01';
+            monthInput.max = `${currentYear}-12`;
+        }
+
+        function syncMonthToTaxYear() {
+            const monthInput = document.getElementById('month');
+            const monthPart = monthInput.value.substring(5, 7) || '01';
+            if (!clientProfile.taxYear) return;
+            const nextValue = `${clientProfile.taxYear}-${monthPart}`;
+            if (monthInput.value !== nextValue) {
+                monthInput.value = nextValue;
+            }
         }
 
         function updateTaxationOptions() {
@@ -868,7 +887,8 @@
                 calculateYtdMetrics(clientProfile.taxYear);
 
             if (yearData.length === 0) {
-                container.innerHTML = `<div class="limit-card">${t('noData')}</div>`;
+                const yearLabel = clientProfile.taxYear || '—';
+                container.innerHTML = `<div class="limit-card">${t('noDataForYear', { year: yearLabel })}</div>`;
                 return;
             }
 
@@ -942,7 +962,8 @@
 
             const { yearData, revenueYtd, incomeYtd, taxesYtd } = calculateYtdMetrics(clientProfile.taxYear);
             if (yearData.length === 0) {
-                content.innerHTML = `<div class="limit-card">${t('noData')}</div>`;
+                const yearLabel = clientProfile.taxYear || '—';
+                content.innerHTML = `<div class="limit-card">${t('noDataForYear', { year: yearLabel })}</div>`;
                 return;
             }
 
@@ -1102,18 +1123,17 @@
         }
 
         function renderPdfKpis() {
-            if (monthlyData.length === 0) {
+            const filteredData = getFilteredData();
+            if (filteredData.length === 0) {
                 return `<div class="pdf-kpi-card">${t('pdfNoData')}</div>`;
             }
-            const latestIndex = monthlyData.length - 1;
-            const latest = monthlyData[latestIndex];
-            const kpis = calculateKPIs(latest, latestIndex);
+            const periodKpis = calculatePeriodKPIs(filteredData);
 
             const items = [
-                { label: t('kpiRevenue'), value: formatMoney(latest.revenue) },
-                { label: t('kpiNetProfit'), value: formatMoney(kpis.netProfit) },
-                { label: t('kpiNetMargin'), value: `${kpis.netMargin.toFixed(1)}%` },
-                { label: t('kpiCashBuffer'), value: `${kpis.cashBuffer.toFixed(1)} ${t('monthsShort')}` }
+                { label: t('kpiRevenue'), value: formatMoney(periodKpis.totalRevenue) },
+                { label: t('kpiNetProfit'), value: formatMoney(periodKpis.netProfit) },
+                { label: t('kpiNetMargin'), value: `${periodKpis.netMargin.toFixed(1)}%` },
+                { label: t('kpiCashBuffer'), value: `${periodKpis.cashBuffer.toFixed(1)} ${t('monthsShort')}` }
             ];
 
             return items.map(item => `
@@ -1220,11 +1240,11 @@
             const element = report;
 
             const options = {
-                margin: 8,
+                margin: 0,
                 filename,
                 image: { type: 'jpeg', quality: 0.95 },
                 html2canvas: { scale: 2, useCORS: true },
-                pagebreak: { mode: ['css', 'legacy'] },
+                pagebreak: { mode: ['css'] },
                 jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
             };
 
@@ -1256,7 +1276,7 @@
             const variableCostRatio = data.revenue > 0 ? (data.variableCosts / data.revenue) * 100 : 0;
             const breakEven = variableCostRatio < 100 ? data.fixedCosts / (1 - variableCostRatio / 100) : 0;
             const safetyMargin = data.revenue > 0 ? ((data.revenue - breakEven) / data.revenue) * 100 : 0;
-            
+
             // Enhanced: Cash Buffer using 3-month average costs
             let cashBuffer = 0;
             if (index !== null && index >= 2) {
@@ -1288,9 +1308,40 @@
             };
         }
 
+        function calculatePeriodKPIs(data) {
+            if (!data.length) return null;
+            const totals = data.reduce((acc, item) => {
+                acc.revenue += item.revenue;
+                acc.fixedCosts += item.fixedCosts;
+                acc.variableCosts += item.variableCosts;
+                acc.tax += item.tax;
+                acc.zus += item.zus;
+                return acc;
+            }, { revenue: 0, fixedCosts: 0, variableCosts: 0, tax: 0, zus: 0 });
+
+            const totalCosts = totals.fixedCosts + totals.variableCosts;
+            const totalTaxes = totals.tax + totals.zus;
+            const netProfit = totals.revenue - totalCosts - totalTaxes;
+            const netMargin = totals.revenue > 0 ? (netProfit / totals.revenue) * 100 : 0;
+            const avgMonthlyCosts = totalCosts / data.length;
+            const latestCash = data[data.length - 1].cash;
+            const cashBuffer = avgMonthlyCosts > 0 ? (latestCash / avgMonthlyCosts) : 0;
+            const operatingLeverage = totals.revenue > 0 ? (totals.fixedCosts / totals.revenue) * 100 : 0;
+
+            return {
+                totalRevenue: totals.revenue,
+                totalCosts,
+                totalTaxes,
+                netProfit,
+                netMargin,
+                cashBuffer,
+                operatingLeverage
+            };
+        }
+
         function calculateAdvancedMetrics() {
             const filteredData = getFilteredData();
-            
+
             // Revenue Volatility (last 6 months or available)
             const revenueData = filteredData.slice(-Math.min(6, filteredData.length));
             const revenues = revenueData.map(d => d.revenue);
@@ -1338,45 +1389,44 @@
 
         function updateKPICards() {
             const container = document.getElementById('kpiCards');
-            if (monthlyData.length === 0) {
+            const filteredData = getFilteredData();
+            if (filteredData.length === 0) {
                 container.innerHTML = '';
                 return;
             }
 
-            const latestIndex = monthlyData.length - 1;
-            const latest = monthlyData[latestIndex];
-            const kpis = calculateKPIs(latest, latestIndex);
+            const periodKpis = calculatePeriodKPIs(filteredData);
             const advanced = calculateAdvancedMetrics();
 
             const cards = [
                 {
                     label: t('kpiRevenue'),
-                    value: formatMoney(latest.revenue),
-                    status: getStatus(latest.revenue, { critical: 0, warning: 50000 }),
+                    value: formatMoney(periodKpis.totalRevenue),
+                    status: getStatus(periodKpis.totalRevenue, { critical: 0, warning: 50000 }),
                     color: '#3b82f6'
                 },
                 {
                     label: t('kpiNetProfit'),
-                    value: formatMoney(kpis.netProfit),
-                    status: getStatus(kpis.netProfit, { critical: 0, warning: 5000 }),
-                    color: kpis.netProfit >= 0 ? '#10b981' : '#ef4444'
+                    value: formatMoney(periodKpis.netProfit),
+                    status: getStatus(periodKpis.netProfit, { critical: 0, warning: 5000 }),
+                    color: periodKpis.netProfit >= 0 ? '#10b981' : '#ef4444'
                 },
                 {
                     label: t('kpiNetMargin'),
-                    value: `${kpis.netMargin.toFixed(1)}%`,
-                    status: getStatus(kpis.netMargin, { critical: 0, warning: 10 }),
+                    value: `${periodKpis.netMargin.toFixed(1)}%`,
+                    status: getStatus(periodKpis.netMargin, { critical: 0, warning: 10 }),
                     color: '#8b5cf6'
                 },
                 {
                     label: t('kpiCashBuffer'),
-                    value: `${kpis.cashBuffer.toFixed(1)} mo`,
-                    status: getStatus(kpis.cashBuffer, { critical: 1, warning: 3 }),
+                    value: `${periodKpis.cashBuffer.toFixed(1)} mo`,
+                    status: getStatus(periodKpis.cashBuffer, { critical: 1, warning: 3 }),
                     color: '#14b8a6'
                 },
                 {
                     label: t('kpiOperatingLeverage'),
-                    value: `${kpis.operatingLeverage.toFixed(1)}%`,
-                    status: getStatus(100 - kpis.operatingLeverage, { critical: 50, warning: 60 }),
+                    value: `${periodKpis.operatingLeverage.toFixed(1)}%`,
+                    status: getStatus(100 - periodKpis.operatingLeverage, { critical: 50, warning: 60 }),
                     color: '#f59e0b'
                 },
                 {
@@ -1554,7 +1604,7 @@
 
         function updateChart(id, config) {
             const ctx = document.getElementById(id).getContext('2d');
-            
+
             if (charts[id]) {
                 charts[id].destroy();
             }
@@ -1719,7 +1769,7 @@
             if (advanced.profitStability < 50) {
                 insights.push({
                     title: '🔴 ' + t('kpiProfitStability'),
-                    text: t('insightProfitStabilityLow', { 
+                    text: t('insightProfitStabilityLow', {
                         stability: advanced.profitStability.toFixed(0),
                         profitable: advanced.profitableMonths,
                         total: advanced.totalMonths
@@ -1729,7 +1779,7 @@
             } else if (advanced.profitStability < 75) {
                 insights.push({
                     title: '🟠 ' + t('kpiProfitStability'),
-                    text: t('insightProfitStabilityModerate', { 
+                    text: t('insightProfitStabilityModerate', {
                         stability: advanced.profitStability.toFixed(0),
                         profitable: advanced.profitableMonths,
                         total: advanced.totalMonths
@@ -1739,7 +1789,7 @@
             } else {
                 insights.push({
                     title: '🟢 ' + t('kpiProfitStability'),
-                    text: t('insightProfitStabilityHigh', { 
+                    text: t('insightProfitStabilityHigh', {
                         stability: advanced.profitStability.toFixed(0),
                         profitable: advanced.profitableMonths,
                         total: advanced.totalMonths
@@ -1821,6 +1871,7 @@
 
             document.getElementById('taxYear').addEventListener('change', (e) => {
                 clientProfile.taxYear = parseInt(e.target.value, 10);
+                syncMonthToTaxYear();
                 updateDashboard();
             });
 
@@ -1828,20 +1879,25 @@
                 clientProfile.includeZus = e.target.checked;
                 updateDashboard();
             });
+
+            document.getElementById('month').addEventListener('change', syncMonthToTaxYear);
         }
 
         function updateMonthSelector() {
             const container = document.getElementById('monthSelector');
-            container.innerHTML = monthlyData.map((data, index) => `
-                <button class="month-btn ${index === monthlyData.length - 1 ? 'active' : ''}" 
-                        onclick="selectMonth(${index})">
+            const visibleData = getFilteredData();
+            const latestMonth = visibleData.length ? visibleData[visibleData.length - 1].month : null;
+            container.innerHTML = visibleData.map((data) => `
+                <button class="month-btn ${data.month === latestMonth ? 'active' : ''}"
+                        onclick="selectMonthByMonth('${data.month}')">
                     ${data.month}
                 </button>
             `).join('');
         }
 
-        function selectMonth(index) {
-            const data = monthlyData[index];
+        function selectMonthByMonth(monthValue) {
+            const data = monthlyData.find(item => item.month === monthValue);
+            if (!data) return;
             document.getElementById('month').value = data.month;
             document.getElementById('revenue').value = data.revenue;
             document.getElementById('fixedCosts').value = data.fixedCosts;
@@ -1850,8 +1906,8 @@
             document.getElementById('zus').value = data.zus;
             document.getElementById('cash').value = data.cash;
 
-            document.querySelectorAll('.month-btn').forEach((btn, i) => {
-                btn.classList.toggle('active', i === index);
+            document.querySelectorAll('.month-btn').forEach((btn) => {
+                btn.classList.toggle('active', btn.textContent === data.month);
             });
         }
 
@@ -1865,6 +1921,12 @@
                 zus: parseFloat(document.getElementById('zus').value) || 0,
                 cash: parseFloat(document.getElementById('cash').value) || 0
             };
+
+            if (clientProfile.taxYear) {
+                const monthPart = newData.month.substring(5, 7) || '01';
+                newData.month = `${clientProfile.taxYear}-${monthPart}`;
+                document.getElementById('month').value = newData.month;
+            }
 
             const existingIndex = monthlyData.findIndex(d => d.month === newData.month);
             if (existingIndex >= 0) {
@@ -1890,7 +1952,9 @@
         }
 
         // Initialize
+        initMonthConstraints();
         updateTaxYearOptions();
+        syncMonthToTaxYear();
         updateTaxationOptions();
         updateClientProfileUI();
         updateClientProfileSummary();

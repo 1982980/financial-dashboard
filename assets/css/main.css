@@ -153,6 +153,7 @@
             box-shadow: 0 8px 24px rgba(59, 130, 246, 0.4);
         }
 
+
         /* KPI Cards */
         .kpi-grid {
             display: grid;
@@ -610,16 +611,31 @@
             font-family: 'IBM Plex Sans', sans-serif;
             background: #ffffff;
             color: #111827;
+            width: 210mm;
+            max-width: 210mm;
+            margin: 0 auto;
+            box-sizing: border-box;
         }
 
         .pdf-page {
             width: 210mm;
-            height: 297mm;
             padding: 14mm;
             background: #ffffff;
             color: #111827;
             position: relative;
             box-sizing: border-box;
+            page-break-inside: avoid;
+            break-after: page;
+            page-break-after: always;
+        }
+
+        .pdf-report * {
+            box-sizing: border-box;
+        }
+
+        .pdf-page:last-child {
+            break-after: auto;
+            page-break-after: auto;
         }
 
         .pdf-header {
